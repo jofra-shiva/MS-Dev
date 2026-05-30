@@ -118,17 +118,30 @@ export const AuraOrb = ({ subtitle }: { subtitle?: string }) => (
             {subtitle}
           </span>
         )}
-        {/* Animated dots */}
-        <div style={{ display: 'flex', gap: 5 }}>
+        {/* Animated Cyber-Dashes */}
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 4 }}>
           {[0, 1, 2].map(i => (
             <motion.div
               key={i}
-              animate={{ opacity: [0.2, 1, 0.2], scale: [0.8, 1.1, 0.8] }}
-              transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.2, ease: 'easeInOut' }}
+              animate={{ 
+                opacity: [0.3, 1, 0.3], 
+                width: [6, 18, 6],
+                background: [
+                  'rgba(255,255,255,0.2)',
+                  i === 0 ? '#53bdeb' : i === 1 ? '#00a884' : '#3b82f6',
+                  'rgba(255,255,255,0.2)'
+                ],
+                boxShadow: [
+                  '0 0 0px rgba(0,0,0,0)',
+                  `0 0 8px ${i === 0 ? '#53bdeb' : i === 1 ? '#00a884' : '#3b82f6'}`,
+                  '0 0 0px rgba(0,0,0,0)'
+                ]
+              }}
+              transition={{ duration: 1.5, repeat: Infinity, delay: i * 0.2, ease: 'easeInOut' }}
               style={{
-                width: 4, height: 4,
-                borderRadius: '50%',
-                background: i === 1 ? 'var(--accent)' : 'rgba(255,255,255,0.3)',
+                height: 4,
+                borderRadius: 4,
+                background: 'rgba(255,255,255,0.2)',
               }}
             />
           ))}

@@ -188,9 +188,9 @@ export default function SettingsPage() {
                 <p style={{ fontSize: 13, color: 'var(--text-3)', margin: 0 }}>This information will be displayed publicly to your team.</p>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 32, padding: '12px 0' }}>
+              <div className="settings-row-horiz" style={{ display: 'flex', alignItems: 'center', gap: 32, padding: '12px 0' }}>
 
-                <div style={{ display: 'flex', flex: 1, gap: 24 }}>
+                <div className="settings-input-group" style={{ display: 'flex', flex: 1, gap: 24 }}>
                   <div style={{ flex: 1 }}>
                     <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text-2)', marginBottom: 8 }}>Full Name</label>
                     <input 
@@ -240,7 +240,7 @@ export default function SettingsPage() {
                 <h3 style={{ fontSize: 18, fontWeight: 700, margin: '0 0 4px 0', color: 'var(--text-1)' }}>GitHub Integration</h3>
                 <p style={{ fontSize: 13, color: 'var(--text-3)', marginBottom: 24 }}>Link your GitHub account to enable activity tracking and commit history.</p>
                 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 16, background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 12 }}>
+                <div className="settings-row-horiz" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 16, background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 12 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                     <div style={{ width: 40, height: 40, borderRadius: '50%', background: '#24292e', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}>
                       <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
@@ -290,8 +290,8 @@ export default function SettingsPage() {
                 <p style={{ fontSize: 13, color: 'var(--text-3)', margin: 0 }}>Control how you want to be notified about updates.</p>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 16, background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 12 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 32 }}>
+              <div className="settings-row-horiz" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 16, background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 12 }}>
+                <div className="settings-input-group" style={{ display: 'flex', alignItems: 'center', gap: 32 }}>
                   <label style={{ display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer' }}>
                     <input type="checkbox" checked={formData.emailNotifications} onChange={e => setFormData({...formData, emailNotifications: e.target.checked})} style={{ width: 18, height: 18, accentColor: 'var(--accent)' }} />
                     <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-1)' }}>Email Notifications</div>
@@ -320,12 +320,12 @@ export default function SettingsPage() {
                 <p style={{ fontSize: 13, color: 'var(--text-3)', margin: 0 }}>Customize the look and feel of the application.</p>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 16, background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 12 }}>
+              <div className="settings-row-horiz" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 16, background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 12 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                   <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-1)' }}>Theme Preference</div>
                 </div>
                 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                <div className="settings-input-group" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                   <Select
                     options={[
                       { value: 'system', label: 'System Preference' },
@@ -362,19 +362,19 @@ export default function SettingsPage() {
                 <p style={{ fontSize: 13, color: 'var(--text-3)', margin: 0 }}>Set or change your account password for VS Code extension sign-in.</p>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 20, background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 12 }}>
+              <div className="settings-row-horiz" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 20, background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 12 }}>
                 <div style={{ flex: 1, marginRight: 24 }}>
                   <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-1)', marginBottom: 6 }}>Set / Change Password</div>
                   <div style={{ fontSize: 12, color: 'var(--text-3)' }}>Set a password so you can log in with Email &amp; Password in the VS Code extension.</div>
                 </div>
-                <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexShrink: 0 }}>
+                <div className="settings-input-group" style={{ display: 'flex', gap: 10, alignItems: 'center', flexShrink: 0 }}>
                   <input
                     type="password"
                     placeholder="New password (min 6 chars)"
                     value={newPassword}
                     onChange={e => setNewPassword(e.target.value)}
                     onKeyDown={e => { if (e.key === 'Enter') handlePasswordChange(); }}
-                    style={{ padding: '10px 14px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg-elevated)', color: 'var(--text-1)', fontSize: 13, outline: 'none', width: 220 }}
+                    style={{ padding: '10px 14px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg-elevated)', color: 'var(--text-1)', fontSize: 13, outline: 'none', width: '100%', maxWidth: 220 }}
                   />
                   <button
                     className="btn btn-primary"

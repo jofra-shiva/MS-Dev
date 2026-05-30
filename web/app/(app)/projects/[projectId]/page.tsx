@@ -38,7 +38,7 @@ export default function ProjectOverviewPage() {
 
   return (
     <div className="animate-fadeIn">
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginBottom: 16 }}>
+      <div className="project-actions" style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginBottom: 16 }}>
         <button className="btn btn-primary btn-sm" onClick={() => setShowCreateTask(true)}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ marginRight: 6 }}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           Add Task
@@ -46,7 +46,7 @@ export default function ProjectOverviewPage() {
       </div>
 
       {/* Stats Row */}
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(140px, 1fr))', gap:14, marginBottom:24 }}>
+      <div className="project-stats-grid" style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(140px, 1fr))', gap:14, marginBottom:24 }}>
         {[
           { label:'Total Tasks', value:tasks.length, color:'var(--accent)' },
           { label:'In Progress', value:byStatus.in_progress.length, color:'var(--warning)' },
@@ -62,7 +62,7 @@ export default function ProjectOverviewPage() {
         ))}
       </div>
 
-      <div style={{ display:'grid', gridTemplateColumns:'1fr 340px', gap:20 }}>
+      <div className="project-overview-grid" style={{ display:'grid', gridTemplateColumns:'1fr 340px', gap:20 }}>
         {/* Task Status Breakdown */}
         <div>
           <div className="card">

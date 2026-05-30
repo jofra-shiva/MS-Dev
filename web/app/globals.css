@@ -173,7 +173,7 @@
 ──────────────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; overflow-x: hidden; }
 
 body {
   font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -182,6 +182,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   min-height: 100dvh;
+  overflow-x: hidden;
 }
 
 ::selection { background: var(--accent); color: white; }
@@ -197,6 +198,8 @@ body {
 .app-shell {
   display: flex;
   min-height: 100dvh;
+  max-width: 100vw;
+  overflow-x: hidden;
 }
 
 /* Collapsed sidebar — icon only (60px), expands on hover */
@@ -297,6 +300,9 @@ body {
   top: 0;
   z-index: 30;
 }
+
+/* Hamburger: hidden on desktop, shown on mobile via media query */
+#mobile-menu-btn { display: none; }
 
 .page-content {
   flex: 1;
@@ -939,28 +945,281 @@ textarea.input { resize: vertical; min-height: 80px; }
 }
 
 /* ────────────────────────────────────────────────────────────
-   RESPONSIVE
+   RESPONSIVE  — tablet + mobile breakpoints
 ──────────────────────────────────────────────────────────── */
+
+/* ── Tablet (≤ 1024px) ── */
+@media (max-width: 1024px) {
+  .dashboard-row-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .stats-grid-4 {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+/* ── Mobile (≤ 768px) ── */
 @media (max-width: 768px) {
-  .sidebar { 
+  /* Sidebar: slide-in drawer */
+  .sidebar {
     position: fixed;
     left: 0;
     top: 0;
-    transform: translateX(-100%); 
-    width: 240px !important; 
+    transform: translateX(-100%);
+    width: 260px !important;
+    z-index: 40;
+    transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1), width 0s;
   }
-  .sidebar:hover { width: 240px !important; }
-  .sidebar.open { transform: translateX(0); box-shadow: 4px 0 32px rgba(0,0,0,0.4); }
+  .sidebar:hover { width: 260px !important; box-shadow: none; }
+  .sidebar.open {
+    transform: translateX(0);
+    box-shadow: 4px 0 32px rgba(0,0,0,0.45);
+  }
+  /* Always show nav labels in the drawer */
+  .sidebar .nav-label {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+  .sidebar .nav-badge { display: inline-block !important; }
+  .sidebar .section-label { max-height: 40px !important; opacity: 1 !important; }
+
+  /* Main content: no sidebar offset */
   .main-content { margin-left: 0 !important; }
   .app-shell:has(.sidebar:hover) .main-content,
   .app-shell:has(.sidebar.open) .main-content {
     margin-left: 0 !important;
   }
-  .page-content { padding: 16px; }
-  .kanban-board { gap: 12px; }
-  .kanban-column { width: 280px; }
+
+  /* Topbar */
+  .topbar { padding: 0 12px; gap: 8px; }
   #mobile-menu-btn { display: flex !important; }
+
+  /* Page content */
+  .page-content { padding: 14px 12px; }
+
+  /* Dashboard grids → single column */
+  .dashboard-row-grid {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+  .dashboard-row-grid > * { min-width: 0; }
+
+  /* Stats: 2×2 */
+  .stats-grid-4 {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 12px !important;
+  }
+  .stats-grid-4 > * { 
+    min-width: 0 !important; 
+    padding: 16px !important;
+  }
+  .stats-grid-4 h3 {
+    font-size: 24px !important;
+    word-break: break-word !important;
+  }
+  .stats-grid-4 p {
+    font-size: 11px !important;
+    white-space: normal !important;
+  }
+
+  /* Allow dashboard cards to expand if needed, but keep a minimum height for charts */
+  .dashboard-card-fixed {
+    height: auto !important;
+    min-height: 250px !important;
+  }
+
+  /* Top banner: stack and center on mobile */
+  .dashboard-banner {
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: 16px !important;
+    padding: 24px 16px !important;
+  }
+  .dashboard-banner > div:first-child {
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 12px !important;
+  }
+  .dashboard-banner-btn {
+    width: 100% !important;
+    justify-content: center !important;
+    margin-top: 4px !important;
+  }
+
+  /* Notification dropdown: full width */
+  .notif-dropdown {
+    width: calc(100vw - 24px) !important;
+    right: -44px !important;
+    left: auto !important;
+  }
+
+  /* Profile dropdown doesn't overflow */
+  .profile-dropdown {
+    right: 0 !important;
+    left: auto !important;
+    width: 200px !important;
+  }
+
+  /* Kanban */
+  .kanban-board { gap: 10px; padding-bottom: 16px; }
+  .kanban-column { width: 270px; min-width: 270px; max-height: calc(100vh - 160px); }
+
+  /* Modal: full-width on mobile */
+  .modal {
+    padding: 18px 16px;
+    border-radius: var(--radius);
+    max-width: calc(100vw - 24px) !important;
+    max-height: calc(100dvh - 24px);
+    margin: 0;
+  }
+  .modal-overlay { padding: 12px; align-items: flex-end; }
+
+  /* Messages page: left pane hidden by default, shown when no chat active */
+  .messages-layout {
+    flex-direction: column !important;
+    height: calc(100dvh - 60px) !important;
+    margin: -14px -12px !important;
+  }
+  .messages-left-pane {
+    width: 100% !important;
+    flex-shrink: 0 !important;
+    border-right: none !important;
+    border-bottom: 1px solid #222d34 !important;
+    height: 100% !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+  }
+  .messages-left-pane.hide-mobile {
+    display: none !important;
+  }
+  .messages-right-pane {
+    flex: 1 !important;
+    min-height: 0 !important;
+    height: 100% !important;
+  }
+  /* Show back button in messages chat on mobile */
+  .msg-back-btn { display: flex !important; }
+
+  /* Projects: 1 column grid */
+  .projects-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Project header: stack and center */
+  .projects-header {
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: 16px !important;
+  }
+  .projects-header button {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+  
+  /* Make project filter tabs full width on mobile */
+  .projects-filter-tabs {
+    width: 100% !important;
+  }
+  .projects-filter-tabs button {
+    flex: 1 !important;
+    padding: 6px 4px !important;
+  }
+  
+  /* Project Overview specifics */
+  .project-tabs-container {
+    margin: -14px -12px 16px -12px !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+  .project-overview-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+  }
+  .project-actions {
+    width: 100% !important;
+  }
+  .project-actions button {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+  .project-stats-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 8px !important;
+  }
+  .project-stats-grid .stat-card {
+    padding: 12px 8px !important;
+    text-align: center;
+  }
+  .project-stats-grid .stat-card > div:first-child {
+    font-size: 22px !important;
+  }
+  .project-stats-grid .stat-card > div:last-child {
+    font-size: 10px !important;
+    white-space: normal;
+  }
+
+  /* Settings & other pages with side panels */
+  .settings-layout {
+    flex-direction: column !important;
+  }
+  .settings-sidebar {
+    width: 100% !important;
+    border-right: none !important;
+    border-bottom: 1px solid var(--border-subtle) !important;
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    padding: 8px !important;
+  }
+
+  /* Settings rows: horizontal → vertical on mobile */
+  .settings-row-horiz {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+  }
+  .settings-row-horiz > * { width: 100% !important; }
+  .settings-input-group {
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+  .settings-input-group input { width: 100% !important; }
+
+  /* Table: make horizontally scrollable */
+  .data-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .data-table { min-width: 600px; }
 }
+
+/* ── Extra small phones (≤ 480px) ── */
+@media (max-width: 480px) {
+  .page-content { padding: 10px 10px; }
+  .topbar { padding: 0 10px; }
+
+  /* Stats: still 2 cols but tighter */
+  .stats-grid-4 {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
+  }
+
+  /* Dashboard banner title */
+  .dashboard-banner h1 { font-size: 18px !important; }
+
+  /* Kanban: full width single column scroll */
+  .kanban-column { width: 88vw; min-width: 0; }
+
+  /* Smaller font across cards */
+  .stat-card { padding: 14px 16px; }
+
+  /* Modal even more compact */
+  .modal { padding: 14px 12px; }
+  .modal-overlay { padding: 8px; }
+}
+
+
 
 /* ────────────────────────────────────────────────────────────
    AI TASK ASSISTANT

@@ -68,7 +68,7 @@ const getAuraGradient = (name: string) => {
 };
 
 // Helper to parse Task Mentions in text (e.g. TASK-123 or task-123) and @mentions
-const renderMessageText = (text: string, projectId?: string, onUserClick?: (name: string) => void) => {
+const renderMessageText = (text: string, projectId?: string, onUserClick?: (name: string) => void, tasks?: any[]) => {
   const regex = /(\[Module:\s*[^\]]+\]|\[Task:\s*[^\]]+\]|(?:#)?TASK-\d+|@[^\s]+)/gi;
   const parts = text.split(regex);
   
@@ -79,18 +79,23 @@ const renderMessageText = (text: string, projectId?: string, onUserClick?: (name
     }
     if (part.startsWith('[Task:')) {
       const taskId = part.replace('[Task:', '').replace(']', '').trim();
+      const taskObj = tasks?.find(t => t.id === taskId);
+      const displayName = taskObj ? taskObj.title : taskId;
       const url = projectId ? `/projects/${projectId}/kanban?ticket=${taskId}` : '#';
       return (
-        <Link key={i} href={url} style={{ color: '#3b82f6', textDecoration: 'none', fontWeight: 600, background: 'rgba(59,130,246,0.1)', padding: '2px 6px', borderRadius: 6 }}>
-          📋 {taskId}
+        <Link key={i} href={url} style={{ color: '#3b82f6', textDecoration: 'none', fontWeight: 600, background: 'rgba(59,130,246,0.1)', padding: '2px 6px', borderRadius: 6 }} className="truncate-1" title={displayName}>
+          📋 {displayName}
         </Link>
       );
     }
     if (part.toUpperCase().startsWith('TASK-') || part.toUpperCase().startsWith('#TASK-')) {
-      const url = projectId ? `/projects/${projectId}/kanban?ticket=${part.replace('#', '').toUpperCase()}` : '#';
+      const taskId = part.replace('#', '').toUpperCase();
+      const taskObj = tasks?.find(t => t.id === taskId);
+      const displayName = taskObj ? taskObj.title : part.toUpperCase();
+      const url = projectId ? `/projects/${projectId}/kanban?ticket=${taskId}` : '#';
       return (
-        <Link key={i} href={url} style={{ color: '#53bdeb', textDecoration: 'none', fontWeight: 600 }}>
-          {part.toUpperCase()}
+        <Link key={i} href={url} style={{ color: '#53bdeb', textDecoration: 'none', fontWeight: 600 }} className="truncate-1" title={displayName}>
+          {displayName}
         </Link>
       );
     }
@@ -611,13 +616,13 @@ export default function MessagesPage() {
   });
 
   return (
-    <div style={{ 
+    <div className="messages-layout" style={{ 
       height: 'calc(100dvh - 60px)', display: 'flex', overflow: 'hidden', 
       margin: '-24px', background: 'var(--bg-primary)'
     }}>
       
       {/* ----------------------------- LEFT PANE (Chat List) ----------------------------- */}
-      <div style={{ width: 340, borderRight: '1px solid #222d34', display: 'flex', flexDirection: 'column', background: 'var(--bg-card)', flexShrink: 0 }}>
+      <div className={`messages-left-pane${activeChat ? ' hide-mobile' : ''}`} style={{ width: 340, borderRight: '1px solid #222d34', display: 'flex', flexDirection: 'column', background: 'var(--bg-card)', flexShrink: 0 }}>
         
         {/* Top Header */}
         <div style={{ padding: '10px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--bg-elevated)', height: 59 }}>
@@ -766,7 +771,7 @@ export default function MessagesPage() {
       </div>
 
       {/* ----------------------------- RIGHT PANE (Active Chat) ----------------------------- */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: 'var(--bg-primary)', position: 'relative', overflow: 'hidden' }}>
+      <div className="messages-right-pane" style={{ flex: 1, display: 'flex', flexDirection: 'column', background: 'var(--bg-primary)', position: 'relative', overflow: 'hidden' }}>
         
         {/* Cinematic MS Loader */}
         <AnimatePresence>
@@ -795,6 +800,16 @@ export default function MessagesPage() {
             {/* Header */}
             <div style={{ padding: '10px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--bg-elevated)', height: 59, borderLeft: '1px solid #313d45' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                {/* Mobile back button */}
+                <button
+                  className="msg-back-btn"
+                  onClick={() => setActiveChat(null)}
+                  style={{ background: 'none', border: 'none', color: 'var(--text-2)', cursor: 'pointer', padding: '6px 4px', display: 'none', alignItems: 'center', flexShrink: 0 }}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="15 18 9 12 15 6"/>
+                  </svg>
+                </button>
                 {activeChat.type === 'group' ? (
                   <div style={{
                     width: 40, height: 40, borderRadius: '50%', flexShrink: 0,
@@ -1016,7 +1031,7 @@ export default function MessagesPage() {
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
                             {msg.systemType === 'task_assignment' && <svg viewBox="0 0 24 24" width="16" height="16" fill="#53bdeb" style={{ flexShrink: 0 }}><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"></path></svg>}
                             {msg.systemType === 'task_update' && <svg viewBox="0 0 24 24" width="16" height="16" fill="var(--accent)" style={{ flexShrink: 0 }}><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"></path></svg>}
-                            <span style={{ lineHeight: 1.4, display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <span style={{ lineHeight: 1.5, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: '6px 4px' }}>
                               {msg.senderId && activeChat.participantDetails?.[msg.senderId]?.displayName && (msg.systemType === 'task_update' || msg.systemType === 'task_assignment') ? (
                                 <>
                                   <strong 
@@ -1033,10 +1048,10 @@ export default function MessagesPage() {
                                   >
                                     {activeChat.participantDetails[msg.senderId].displayName.split(' ')[0]}
                                   </strong>{' '}
-                                  {renderMessageText(msg.text.charAt(0).toLowerCase() + msg.text.slice(1), activeChat.projectId, handleUserClick)}
+                                  {renderMessageText(msg.text.charAt(0).toLowerCase() + msg.text.slice(1), activeChat.projectId, handleUserClick, activeProjectTasks)}
                                 </>
                               ) : (
-                                renderMessageText(msg.text, activeChat.projectId, handleUserClick)
+                                renderMessageText(msg.text, activeChat.projectId, handleUserClick, activeProjectTasks)
                               )}
                               <span style={{ fontSize: 11, color: 'var(--text-3)', marginLeft: 4 }}>{format(msg.createdAt, 'HH:mm')}</span>
                             </span>

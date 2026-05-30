@@ -23,6 +23,7 @@ export default function DashboardPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [showGithubModal, setShowGithubModal] = useState(false);
   const [localGithub, setLocalGithub] = useState<string | null>(null);
+  const [selectedDay, setSelectedDay] = useState<number | null>(null);
 
   useEffect(() => {
     if (user?.uid) {
@@ -65,6 +66,35 @@ export default function DashboardPage() {
   const completedTasks = allTasks.filter((task) => ['completed', 'deployed'].includes(task.status));
   const activeProjects = projects.filter(p => p.status === 'active').length;
 
+  const weeklyData = useMemo(() => {
+    const counts = [0, 0, 0, 0, 0, 0, 0];
+    const today = new Date();
+    const dayOfWeek = today.getDay() === 0 ? 6 : today.getDay() - 1;
+    
+    const startOfCurrentWeek = new Date(today);
+    startOfCurrentWeek.setDate(today.getDate() - dayOfWeek);
+    startOfCurrentWeek.setHours(0, 0, 0, 0);
+
+    const endOfCurrentWeek = new Date(startOfCurrentWeek);
+    endOfCurrentWeek.setDate(startOfCurrentWeek.getDate() + 6);
+    endOfCurrentWeek.setHours(23, 59, 59, 999);
+
+    allTasks.forEach(task => {
+      const dateVal = (task.updatedAt as any)?.toDate?.() || task.updatedAt;
+      if (!dateVal) return;
+      const tDate = new Date(dateVal);
+
+      if (tDate >= startOfCurrentWeek && tDate <= endOfCurrentWeek) {
+        const tDay = tDate.getDay() === 0 ? 6 : tDate.getDay() - 1;
+        counts[tDay]++;
+      }
+    });
+
+    const maxCount = Math.max(...counts, 5);
+
+    return { counts, maxCount, currentDayIndex: dayOfWeek };
+  }, [allTasks]);
+
   // Mock data for UI presentation based on real lengths
   const trendActive = activeProjects > 0 ? '+12%' : '0%';
   const trendTasks = allTasks.length > 0 ? '+5%' : '0%';
@@ -78,11 +108,12 @@ export default function DashboardPage() {
   ];
 
   return (
-    <div className="animate-fadeIn" style={{ display: 'flex', flexDirection: 'column', gap: 24, maxWidth: 1400, margin: '0 auto', width: '100%' }}>
+    <div className="animate-fadeIn" style={{ display: 'flex', flexDirection: 'column', gap: 24, maxWidth: 1400, margin: '0 auto', width: '100%', minWidth: 0, overflow: 'hidden' }}>
 
       {/* Top Banner - Compact Glassmorphic */}
       <motion.div
         initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
+        className="dashboard-banner"
         style={{
           padding: '20px 28px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           background: 'var(--bg-elevated)', border: '1px solid var(--border)',
@@ -90,7 +121,7 @@ export default function DashboardPage() {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <div style={{ width: 46, height: 46, borderRadius: '50%', background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 18, fontWeight: 700, overflow: 'hidden' }}>
+          <div style={{ width: 46, height: 46, borderRadius: '50%', background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 18, fontWeight: 700, overflow: 'hidden', flexShrink: 0 }}>
             {user?.photoURL ? (
               <img src={user.photoURL} alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} referrerPolicy="no-referrer" />
             ) : (
@@ -104,7 +135,7 @@ export default function DashboardPage() {
             <p style={{ color: 'var(--text-3)', fontSize: 13, margin: 0, marginTop: 4 }}>You have {allTasks.filter(t => t.status === 'pending' || t.status === 'in_progress').length} active tasks across {activeProjects} projects.</p>
           </div>
         </div>
-        <button className="btn btn-primary" style={{ borderRadius: 10, padding: '8px 16px', fontSize: 13, height: 38 }} onClick={() => setShowCreate(true)}>
+        <button className="btn btn-primary dashboard-banner-btn" style={{ borderRadius: 10, padding: '8px 16px', fontSize: 13, height: 38, flexShrink: 0 }} onClick={() => setShowCreate(true)}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
           New Project
         </button>
@@ -116,10 +147,10 @@ export default function DashboardPage() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
 
         {/* Row 1: Stats & Activity Map */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 340px', gap: 24, alignItems: 'start' }}>
+        <div className="dashboard-row-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 340px', gap: 24, alignItems: 'start' }}>
 
           {/* Stats Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16 }} className="stats-grid">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16 }} className="stats-grid-4">
             {stats.map((s, i) => (
               <motion.div
                 key={s.label} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
@@ -205,9 +236,9 @@ export default function DashboardPage() {
         </div>
 
         {/* Row 2: Active Projects & Upcoming Deadlines */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 340px', gap: 24, alignItems: 'start' }}>
+        <div className="dashboard-row-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 340px', gap: 24, alignItems: 'start' }}>
           {/* Active Projects */}
-          <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: 16, padding: 24, display: 'flex', flexDirection: 'column', height: 250 }}>
+          <div className="dashboard-card-fixed" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: 16, padding: 24, display: 'flex', flexDirection: 'column', height: 250 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
               <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: 'var(--text-1)' }}>Active Projects</h2>
               <Link href="/projects" style={{ fontSize: 12, color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>View all →</Link>
@@ -278,7 +309,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Upcoming Deadlines */}
-          <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: 16, padding: 24, display: 'flex', flexDirection: 'column', height: 250 }}>
+          <div className="dashboard-card-fixed" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: 16, padding: 24, display: 'flex', flexDirection: 'column', height: 250 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, flexShrink: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <h2 style={{ fontSize: 14, fontWeight: 700, margin: 0, color: 'var(--text-1)' }}>Upcoming Deadlines</h2>
@@ -301,20 +332,45 @@ export default function DashboardPage() {
         </div>
 
         {/* Row 3: Analytics & Recent Activity */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 340px', gap: 24, alignItems: 'start' }}>
+        <div className="dashboard-row-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 340px', gap: 24, alignItems: 'start' }}>
           {/* Weekly Productivity (Mock Chart) */}
-          <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: 16, padding: 24, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+          <div className="dashboard-card-fixed" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: 16, padding: 24, display: 'flex', flexDirection: 'column', height: 250 }}>
             <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: 'var(--text-1)', marginBottom: 20 }}>Weekly Productivity</h2>
-            <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, height: 140, padding: '0 10px' }}>
-              {/* Mock Bar Chart */}
+            <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flex: 1, padding: '0 10px' }}>
+              {/* Actual Data Bar Chart */}
               {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, idx) => {
-                const h = 30 + Math.random() * 70;
+                const count = weeklyData.counts[idx];
+                const h = (count / weeklyData.maxCount) * 100;
+                const activeDayIndex = selectedDay !== null ? selectedDay : weeklyData.currentDayIndex;
+                const isActive = idx === activeDayIndex;
+                const barHeight = Math.max(h, 4); // Minimum height for visibility
                 return (
-                  <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, flex: 1 }}>
-                    <div style={{ width: '100%', height: `${h}%`, background: idx === 4 ? 'var(--accent)' : 'var(--bg-hover)', borderRadius: '4px 4px 0 0', transition: 'background 0.2s', position: 'relative' }}>
-                      {idx === 4 && <div style={{ position: 'absolute', top: -30, left: '50%', transform: 'translateX(-50%)', background: 'var(--text-1)', color: 'var(--bg-primary)', fontSize: 10, padding: '2px 6px', borderRadius: 4, fontWeight: 700 }}>24</div>}
+                  <div key={idx} onClick={() => setSelectedDay(idx)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 8, flex: 1, height: '100%', cursor: 'pointer' }} className="group">
+                    <div style={{ 
+                      width: '100%', 
+                      height: `${barHeight}%`, 
+                      background: isActive ? 'linear-gradient(180deg, var(--accent) 0%, transparent 100%)' : 'var(--bg-hover)', 
+                      borderRadius: '6px 6px 0 0', 
+                      transition: 'all 0.3s', 
+                      position: 'relative',
+                      borderTop: isActive ? '2px solid var(--accent)' : 'none',
+                    }} className="group-hover:bg-[var(--border)]">
+                      {(isActive || count > 0) && (
+                        <div style={{ 
+                          position: 'absolute', top: -32, left: '50%', transform: 'translateX(-50%)', 
+                          background: isActive ? 'var(--text-1)' : 'var(--bg-elevated)', 
+                          color: isActive ? 'var(--bg-primary)' : 'var(--text-2)', 
+                          fontSize: 11, padding: '4px 8px', borderRadius: 6, fontWeight: 700, 
+                          boxShadow: '0 4px 10px rgba(0,0,0,0.1)',
+                          border: isActive ? 'none' : '1px solid var(--border)',
+                          opacity: isActive ? 1 : 0,
+                          transition: 'opacity 0.2s',
+                        }} className={!isActive ? "group-hover:opacity-100" : ""}>
+                          {count}
+                        </div>
+                      )}
                     </div>
-                    <span style={{ fontSize: 11, color: idx === 4 ? 'var(--text-1)' : 'var(--text-3)', fontWeight: 600 }}>{day}</span>
+                    <span style={{ fontSize: 11, color: isActive ? 'var(--text-1)' : 'var(--text-3)', fontWeight: 600, transition: 'color 0.2s' }} className="group-hover:text-[var(--text-2)]">{day}</span>
                   </div>
                 );
               })}
@@ -322,7 +378,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Recent Activity Feed */}
-          <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: 16, padding: 24, display: 'flex', flexDirection: 'column' }}>
+          <div className="dashboard-card-fixed" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: 16, padding: 24, display: 'flex', flexDirection: 'column', height: 250 }}>
             <h2 style={{ fontSize: 14, fontWeight: 700, margin: 0, color: 'var(--text-1)', marginBottom: 16 }}>Recent Activity</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16, flex: 1, overflowY: 'auto' }}>
               {allTasks.slice(0, 4).map((t, i) => (

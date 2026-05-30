@@ -43,7 +43,7 @@ export default function ProjectsPage() {
 
   return (
     <div className="animate-fadeIn">
-      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:24 }}>
+      <div className="projects-header" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:24 }}>
         <div>
           <h1 style={{ fontSize:24, fontWeight:800, letterSpacing:'-0.02em' }}>Projects</h1>
           <p style={{ color:'var(--text-2)', fontSize:13.5, marginTop:3 }}>{projects.length} total projects</p>
@@ -60,7 +60,7 @@ export default function ProjectsPage() {
           <svg style={{ position:'absolute', left:12, top:'50%', transform:'translateY(-50%)', color:'var(--text-3)' }} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           <input id="project-search" className="input" style={{ paddingLeft:36 }} placeholder="Search projects..." value={search} onChange={e => setSearch(e.target.value)} />
         </div>
-        <div style={{ display:'flex', gap:6, background:'var(--bg-elevated)', padding:4, borderRadius:8, border:'1px solid var(--border-subtle)' }}>
+        <div className="projects-filter-tabs" style={{ display:'flex', gap:6, background:'var(--bg-elevated)', padding:4, borderRadius:8, border:'1px solid var(--border-subtle)' }}>
           {(['all','active','completed','archived'] as const).map(f => (
             <button key={f} id={`filter-${f}`} onClick={() => setFilter(f)}
               style={{ padding:'5px 14px', borderRadius:6, border:'none', cursor:'pointer', fontSize:12, fontWeight:600, background: filter===f ? 'var(--accent)' : 'transparent', color: filter===f ? 'white' : 'var(--text-2)', transition:'all 0.15s' }}>
@@ -82,7 +82,7 @@ export default function ProjectsPage() {
           {!search && <button className="btn btn-primary" onClick={() => setShowCreate(true)}>Create Project</button>}
         </div>
       ) : (
-        <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(320px,1fr))', gap:16 }}>
+        <div className="projects-grid" style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(320px,1fr))', gap:16 }}>
           {filtered.map((p, i) => {
             const pTasks = projectTaskMap[p.id] || [];
             const pTotalTasks = pTasks.length;

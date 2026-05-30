@@ -39,7 +39,7 @@ export default function ProjectLayout({
   return (
     <div className="animate-fadeIn">
       {/* Sub-nav tabs - Persistent across all project pages */}
-      <div style={{ 
+      <div className="project-tabs-container" style={{ 
         display:'flex', gap:2, marginBottom:24, borderBottom:'1px solid var(--border-subtle)', paddingBottom:0, overflowX: 'auto',
         position: 'sticky', top: 60, zIndex: 20, background: 'var(--bg-primary)',
         paddingTop: 20, margin: '-28px -28px 24px -28px', paddingLeft: 28, paddingRight: 28

@@ -306,7 +306,7 @@ export default function CreateTaskModal({ projectId, project, onClose, preselect
   return (
     <AnimatePresence>
       <div className="modal-overlay" onClick={e => e.target === e.currentTarget && handleCloseWithCheck()}>
-        <motion.div className="modal modal-lg" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.18 }} style={{ minHeight: 650, display: 'flex', flexDirection: 'column' }}>
+        <motion.div className="modal modal-lg" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.18 }} style={{ display: 'flex', flexDirection: 'column' }}>
           <style>{`
             .ctm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
             @media (max-width: 600px) { .ctm-grid { grid-template-columns: 1fr; } }
