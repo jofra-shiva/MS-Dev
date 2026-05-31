@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:msdev_mobile/services/ai_service.dart';
 
 class CreateTaskBottomSheet extends StatefulWidget {
   final String projectId;
@@ -38,6 +39,9 @@ class _CreateTaskBottomSheetState extends State<CreateTaskBottomSheet> {
   String _selectedMeetingId = 'none';
 
   bool _isLoading = false;
+  bool _isAiMode = false;
+  String _aiPrompt = '';
+  bool _isAnalyzing = false;
 
   Map<String, dynamic> _projectMembers = {};
   List<QueryDocumentSnapshot> _meetings = [];
@@ -198,15 +202,15 @@ class _CreateTaskBottomSheetState extends State<CreateTaskBottomSheet> {
         TextFormField(
           initialValue: initialValue,
           maxLines: maxLines,
-          style: const TextStyle(color: Colors.white, fontSize: 14),
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 14),
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: const TextStyle(color: Color(0xFF475569), fontSize: 14),
             filled: true,
-            fillColor: const Color(0xFF0F172A),
+            fillColor: Theme.of(context).cardColor,
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF1E293B))),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF1E293B))),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Theme.of(context).dividerColor)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Theme.of(context).dividerColor)),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF10B981))),
           ),
           onSaved: onSaved,
@@ -226,17 +230,17 @@ class _CreateTaskBottomSheetState extends State<CreateTaskBottomSheet> {
           height: 48,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
-            color: const Color(0xFF0F172A), 
+            color: Theme.of(context).cardColor, 
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFF1E293B)),
+            border: Border.all(color: Theme.of(context).dividerColor),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<T>(
               value: value,
               isExpanded: true,
-              dropdownColor: const Color(0xFF1E293B),
-              icon: const Icon(Icons.keyboard_arrow_down, color: Colors.white54, size: 20),
-              style: const TextStyle(color: Colors.white, fontSize: 14),
+              dropdownColor: Theme.of(context).dividerColor,
+              icon: Icon(Icons.keyboard_arrow_down, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54), size: 20),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 14),
               items: items,
               onChanged: onChanged,
             ),
@@ -265,15 +269,15 @@ class _CreateTaskBottomSheetState extends State<CreateTaskBottomSheet> {
                 radius: 10,
                 backgroundColor: Colors.white.withOpacity(0.1),
                 backgroundImage: photoUrl.startsWith('http') ? NetworkImage(photoUrl) : null,
-                child: !photoUrl.startsWith('http') ? Text(displayName[0].toUpperCase(), style: const TextStyle(fontSize: 10, color: Colors.white)) : null,
+                child: !photoUrl.startsWith('http') ? Text(displayName[0].toUpperCase(), style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.onSurface)) : null,
               ),
               const SizedBox(width: 8),
               Expanded(child: Text(displayName, overflow: TextOverflow.ellipsis)),
               const SizedBox(width: 4),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                decoration: BoxDecoration(color: Colors.white.withOpacity(0.1), borderRadius: BorderRadius.circular(4)),
-                child: Text(role.toString().toUpperCase(), style: const TextStyle(fontSize: 8, color: Colors.white70)),
+                decoration: BoxDecoration(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.1), borderRadius: BorderRadius.circular(4)),
+                child: Text(role.toString().toUpperCase(), style: TextStyle(fontSize: 8, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.70))),
               )
             ],
           ),
@@ -293,8 +297,8 @@ class _CreateTaskBottomSheetState extends State<CreateTaskBottomSheet> {
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: Container(
         height: MediaQuery.of(context).size.height * 0.95,
-        decoration: const BoxDecoration(
-          color: Color(0xFF0B1120),
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
           borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
         ),
         child: Column(
@@ -304,21 +308,130 @@ class _CreateTaskBottomSheetState extends State<CreateTaskBottomSheet> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(widget.initialTask != null ? 'Edit Task' : 'Create Task', style: GoogleFonts.raleway(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+                  Text(widget.initialTask != null ? 'Edit Task' : 'Create Task', style: GoogleFonts.raleway(fontSize: 18, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface)),
                   InkWell(
                     onTap: () => Navigator.pop(context),
                     child: Container(
                       padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(8)),
-                      child: const Icon(Icons.close, color: Colors.white54, size: 18),
+                      decoration: BoxDecoration(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.05), borderRadius: BorderRadius.circular(8)),
+                      child: Icon(Icons.close, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54), size: 18),
                     ),
                   )
                 ],
               ),
             ),
             
-            Expanded(
-              child: SingleChildScrollView(
+            // AI vs Manual Tabs
+            if (widget.initialTask == null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(12), border: Border.all(color: Theme.of(context).dividerColor)),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () => setState(() => _isAiMode = false),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            decoration: BoxDecoration(
+                              color: !_isAiMode ? const Color(0xFF10B981).withValues(alpha: 0.1) : Colors.transparent,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Center(child: Text('Manual Entry', style: TextStyle(color: !_isAiMode ? const Color(0xFF10B981) : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5), fontWeight: FontWeight.bold, fontSize: 13))),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () => setState(() => _isAiMode = true),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            decoration: BoxDecoration(
+                              color: _isAiMode ? const Color(0xFF8B5CF6).withValues(alpha: 0.1) : Colors.transparent,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Center(child: Text('AI Assistant ✨', style: TextStyle(color: _isAiMode ? const Color(0xFF8B5CF6) : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5), fontWeight: FontWeight.bold, fontSize: 13))),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+            if (_isAiMode)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Describe your task naturally', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 12),
+                      Expanded(
+                        child: TextField(
+                          maxLines: null,
+                          expands: true,
+                          style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+                          decoration: InputDecoration(
+                            hintText: 'e.g. login la otp varala production la... (Tamil, Tanglish, English)',
+                            hintStyle: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4)),
+                            filled: true,
+                            fillColor: Theme.of(context).cardColor,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Theme.of(context).dividerColor)),
+                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Theme.of(context).dividerColor)),
+                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF8B5CF6))),
+                          ),
+                          onChanged: (v) => _aiPrompt = v,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 50,
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF8B5CF6),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          onPressed: _isAnalyzing || _aiPrompt.trim().isEmpty ? null : () async {
+                            setState(() => _isAnalyzing = true);
+                            try {
+                              final result = await AiService.analyzeTask(_aiPrompt, {'modules': _customModules});
+                              setState(() {
+                                _title = result['title'] ?? _title;
+                                _description = result['description'] ?? _description;
+                                _type = result['taskType'] ?? result['type'] ?? _type;
+                                _priority = result['priority'] ?? _priority;
+                                _status = result['status'] ?? _status;
+                                _module = result['module'] ?? _module;
+                                if (result['tags'] != null && result['tags'] is List) {
+                                  _tags = (result['tags']).join(', ');
+                                }
+                                _isAiMode = false;
+                              });
+                              if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('AI pre-filled the task! Please review and save.'), backgroundColor: Color(0xFF10B981)));
+                            } catch (e) {
+                              if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: Colors.red));
+                            } finally {
+                              setState(() => _isAnalyzing = false);
+                            }
+                          },
+                          icon: _isAnalyzing 
+                            ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Theme.of(context).colorScheme.onSurface))
+                            : Icon(Icons.auto_awesome, color: Theme.of(context).colorScheme.onSurface, size: 18),
+                          label: Text(_isAnalyzing ? 'Analyzing...' : 'Analyze', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.bold)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else
+              Expanded(
+                child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Form(
                   key: _formKey,
@@ -348,15 +461,15 @@ class _CreateTaskBottomSheetState extends State<CreateTaskBottomSheet> {
                           return TextFormField(
                             controller: controller,
                             focusNode: focusNode,
-                            style: const TextStyle(color: Colors.white, fontSize: 14),
+                            style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 14),
                             decoration: InputDecoration(
                               hintText: 'e.g. Authentication',
                               hintStyle: const TextStyle(color: Color(0xFF475569), fontSize: 14),
                               filled: true,
-                              fillColor: const Color(0xFF0F172A),
+                              fillColor: Theme.of(context).cardColor,
                               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF1E293B))),
-                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF1E293B))),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Theme.of(context).dividerColor)),
+                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Theme.of(context).dividerColor)),
                               focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF10B981))),
                             ),
                             onSaved: (v) {
@@ -411,11 +524,11 @@ class _CreateTaskBottomSheetState extends State<CreateTaskBottomSheet> {
                                   child: Container(
                                     height: 48,
                                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                                    decoration: BoxDecoration(color: const Color(0xFF0F172A), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFF1E293B))),
+                                    decoration: BoxDecoration(color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(8), border: Border.all(color: Theme.of(context).dividerColor)),
                                     child: Row(
                                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Text(_dueDate != null ? DateFormat('MM/dd/yyyy').format(_dueDate!) : 'mm/dd/yyyy', style: TextStyle(fontSize: 14, color: _dueDate != null ? Colors.white : const Color(0xFF475569))),
+                                        Text(_dueDate != null ? DateFormat('MM/dd/yyyy').format(_dueDate!) : 'mm/dd/yyyy', style: TextStyle(fontSize: 14, color: _dueDate != null ? Theme.of(context).colorScheme.onSurface : const Color(0xFF475569))),
                                         const Icon(Icons.calendar_month_outlined, color: Color(0xFF475569), size: 18),
                                       ],
                                     ),
@@ -447,11 +560,12 @@ class _CreateTaskBottomSheetState extends State<CreateTaskBottomSheet> {
               ),
             ),
 
-            Container(
-              padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(context).padding.bottom + 16),
-              decoration: const BoxDecoration(
-                color: Color(0xFF0B1120),
-                border: Border(top: BorderSide(color: Color(0xFF1E293B))),
+            if (!_isAiMode)
+              Container(
+                padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(context).padding.bottom + 16),
+              decoration: BoxDecoration(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                border: Border(top: BorderSide(color: Theme.of(context).dividerColor)),
               ),
               child: Row(
                 children: [
@@ -459,11 +573,11 @@ class _CreateTaskBottomSheetState extends State<CreateTaskBottomSheet> {
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        side: const BorderSide(color: Color(0xFF1E293B)),
+                        side: BorderSide(color: Theme.of(context).dividerColor),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('Cancel', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+                      child: Text('Cancel', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.bold, fontSize: 14)),
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -477,8 +591,8 @@ class _CreateTaskBottomSheetState extends State<CreateTaskBottomSheet> {
                       ),
                       onPressed: _isLoading ? null : _submit,
                       child: _isLoading 
-                        ? const SizedBox(height: 18, width: 18, child: MsDevLoader(small: true, color: Colors.white)) 
-                        : Text(widget.initialTask != null ? 'Save Changes' : 'Create Task', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+                        ? SizedBox(height: 18, width: 18, child: MsDevLoader(small: true, color: Theme.of(context).colorScheme.onSurface)) 
+                        : Text(widget.initialTask != null ? 'Save Changes' : 'Create Task', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.bold, fontSize: 14)),
                     ),
                   ),
                 ],
@@ -498,9 +612,9 @@ class _CreateTaskBottomSheetState extends State<CreateTaskBottomSheet> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            color: const Color(0xFF0F172A),
+            color: Theme.of(context).cardColor,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: isSelected ? const Color(0xFF10B981) : const Color(0xFF1E293B)),
+            border: Border.all(color: isSelected ? const Color(0xFF10B981) : Theme.of(context).dividerColor),
           ),
           child: Center(
             child: Text(label, style: TextStyle(color: isSelected ? const Color(0xFF10B981) : Colors.white54, fontSize: 13, fontWeight: FontWeight.bold)),

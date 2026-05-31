@@ -17,15 +17,15 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF070B14),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
         titleSpacing: 0,
-        title: Text('Analytics', style: GoogleFonts.raleway(fontWeight: FontWeight.w800, color: Colors.white, fontSize: 18)),
+        title: Text('Analytics', style: GoogleFonts.raleway(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface, fontSize: 18)),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, size: 20, color: Colors.white), 
+          icon: Icon(Icons.arrow_back_ios, size: 20, color: Theme.of(context).colorScheme.onSurface), 
           onPressed: () => context.pop(),
         ),
       ),
@@ -36,14 +36,14 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             stream: FirebaseFirestore.instance.collection('projects/${widget.projectId}/tasks').snapshots(),
             builder: (context, snap) {
               if (!snap.hasData || projSnap.connectionState == ConnectionState.waiting) {
-                return const Center(child: MsDevLoader(color: Color(0xFF10B981)));
+                return Center(child: MsDevLoader(color: Color(0xFF10B981)));
               }
               
               final tasks = snap.data!.docs.map((d) => d.data() as Map<String, dynamic>).toList();
               final projectData = (projSnap.data?.data() as Map<String, dynamic>?) ?? {};
               final teamMembersCount = (projectData['members'] as Map?)?.length ?? 0;
 
-              if (tasks.isEmpty) return const Center(child: Text('No data for analytics', style: TextStyle(color: Colors.white54)));
+              if (tasks.isEmpty) return Center(child: Text('No data for analytics', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54))));
 
               // Computations
               final completedTasks = tasks.where((t) => ['completed', 'deployed'].contains(t['status'])).toList();
@@ -64,7 +64,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Project performance and team insights', style: TextStyle(color: Colors.white54, fontSize: 13)),
+                    Text('Project performance and team insights', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54), fontSize: 13)),
                     const SizedBox(height: 24),
                     
                     // Top Stats Grid
@@ -136,14 +136,14 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     return Container(
       width: fullWidth ? double.infinity : null,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: const Color(0xFF0D1117), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withOpacity(0.05))),
+      decoration: BoxDecoration(color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(16), border: Border.all(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(value, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: color)),
           const SizedBox(height: 4),
-          Text(label, style: const TextStyle(fontSize: 12, color: Colors.white54)),
+          Text(label, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54))),
         ],
       ),
     );
@@ -154,15 +154,15 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: const Color(0xFF0D1117), borderRadius: BorderRadius.circular(16), border: Border(top: BorderSide(color: color, width: 3))),
+      decoration: BoxDecoration(color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(16), border: Border(top: BorderSide(color: color, width: 3))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label.toUpperCase(), style: const TextStyle(fontSize: 11, color: Colors.white38, letterSpacing: 1.2, fontWeight: FontWeight.bold)),
+          Text(label.toUpperCase(), style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38), letterSpacing: 1.2, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
+          Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
           const SizedBox(height: 4),
-          Text(hint, style: const TextStyle(fontSize: 12, color: Colors.white54)),
+          Text(hint, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54))),
         ],
       ),
     );
@@ -172,11 +172,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: const Color(0xFF0D1117), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withOpacity(0.05))),
+      decoration: BoxDecoration(color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(16), border: Border.all(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: GoogleFonts.raleway(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+          Text(title, style: GoogleFonts.raleway(fontSize: 16, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
           const SizedBox(height: 20),
           child,
         ],
@@ -213,9 +213,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 children: [
                   Container(width: 8, height: 8, decoration: BoxDecoration(color: colors[i], shape: BoxShape.circle)),
                   const SizedBox(width: 8),
-                  Text(labels[i], style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                  Text(labels[i], style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7), fontSize: 12)),
                   const Spacer(),
-                  Text('${counts[keys[i]]}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+                  Text('${counts[keys[i]]}', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.bold, fontSize: 12)),
                 ],
               ),
             )),
@@ -250,15 +250,22 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           return Column(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              Text('$val', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+              Text('$val', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.bold, fontSize: 12)),
               const SizedBox(height: 4),
-              Container(
-                width: 32,
-                height: (height - 40) * pct,
-                decoration: BoxDecoration(color: colors[i], borderRadius: const BorderRadius.vertical(top: Radius.circular(4))),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: FractionallySizedBox(
+                    heightFactor: pct,
+                    child: Container(
+                      width: 32,
+                      decoration: BoxDecoration(color: colors[i], borderRadius: const BorderRadius.vertical(top: Radius.circular(4))),
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(height: 8),
-              Text(labels[i], style: const TextStyle(color: Colors.white54, fontSize: 11)),
+              Text(labels[i], style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54), fontSize: 11)),
             ],
           );
         }),
@@ -275,7 +282,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       }
     }
     
-    if (counts.isEmpty) return const Text('No completed tasks yet', style: TextStyle(color: Colors.white54));
+    if (counts.isEmpty) return Text('No completed tasks yet', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54)));
     
     final maxVal = counts.values.reduce(max).toDouble();
     
@@ -286,7 +293,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           padding: const EdgeInsets.only(bottom: 12),
           child: Row(
             children: [
-              SizedBox(width: 80, child: Text(e.key, style: const TextStyle(color: Colors.white70, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis)),
+              SizedBox(width: 80, child: Text(e.key, style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7), fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis)),
               const SizedBox(width: 8),
               Expanded(
                 child: Container(
@@ -299,7 +306,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              SizedBox(width: 20, child: Text('${e.value}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12))),
+              SizedBox(width: 20, child: Text('${e.value}', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.bold, fontSize: 12))),
             ],
           ),
         );
@@ -312,30 +319,30 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       children: [
         Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: const Color(0xFF1E293B).withOpacity(0.5), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white10)),
+          decoration: BoxDecoration(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05).withOpacity(0.5), borderRadius: BorderRadius.circular(12), border: Border.all(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.10))),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('MOST RECENTLY UPDATED', style: TextStyle(color: Colors.white38, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1)),
+              Text('MOST RECENTLY UPDATED', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38), fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1)),
               const SizedBox(height: 6),
-              Text(latestUpdated?['title'] ?? '—', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+              Text(latestUpdated?['title'] ?? '—', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w700, fontSize: 13)),
               const SizedBox(height: 4),
-              Text(lastUpdater != '—' ? 'Updated by $lastUpdater' : 'No update history yet', style: const TextStyle(color: Colors.white54, fontSize: 11)),
+              Text(lastUpdater != '—' ? 'Updated by $lastUpdater' : 'No update history yet', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54), fontSize: 11)),
             ],
           ),
         ),
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: const Color(0xFF1E293B).withOpacity(0.5), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white10)),
+          decoration: BoxDecoration(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05).withOpacity(0.5), borderRadius: BorderRadius.circular(12), border: Border.all(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.10))),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('LATEST COMPLETION', style: TextStyle(color: Colors.white38, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1)),
+              Text('LATEST COMPLETION', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38), fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1)),
               const SizedBox(height: 6),
-              Text(latestCompleted?['title'] ?? '—', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+              Text(latestCompleted?['title'] ?? '—', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w700, fontSize: 13)),
               const SizedBox(height: 4),
-              Text(latestCompleted?['completedBy']?['name'] != null ? 'Completed by ${latestCompleted!['completedBy']['name']}' : 'No completed task yet', style: const TextStyle(color: Colors.white54, fontSize: 11)),
+              Text(latestCompleted?['completedBy']?['name'] != null ? 'Completed by ${latestCompleted!['completedBy']['name']}' : 'No completed task yet', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54), fontSize: 11)),
             ],
           ),
         ),
@@ -353,7 +360,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       if (['completed', 'deployed'].contains(t['status'])) stats[mod]!.completed++;
     }
 
-    if (stats.isEmpty) return const Text('No modules yet', style: TextStyle(color: Colors.white54));
+    if (stats.isEmpty) return Text('No modules yet', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54)));
 
     return Column(
       children: stats.entries.map((e) {
@@ -366,17 +373,17 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(e.key, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+                  Text(e.key, style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 12, fontWeight: FontWeight.w600)),
                   Text.rich(TextSpan(children: [
-                    TextSpan(text: '${e.value.completed}/${e.value.total} · ', style: const TextStyle(color: Colors.white54)),
-                    TextSpan(text: '${(pct * 100).round()}%', style: const TextStyle(color: Color(0xFF6366F1), fontWeight: FontWeight.bold)),
-                  ]), style: const TextStyle(fontSize: 12)),
+                    TextSpan(text: '${e.value.completed}/${e.value.total} · ', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54))),
+                    TextSpan(text: '${(pct * 100).round()}%', style: TextStyle(color: Color(0xFF6366F1), fontWeight: FontWeight.bold)),
+                  ]), style: TextStyle(fontSize: 12)),
                 ],
               ),
               const SizedBox(height: 6),
               ClipRRect(
                 borderRadius: BorderRadius.circular(99),
-                child: LinearProgressIndicator(value: pct, backgroundColor: Colors.white10, valueColor: const AlwaysStoppedAnimation(Color(0xFF6366F1)), minHeight: 6),
+                child: LinearProgressIndicator(value: pct, backgroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.10), valueColor: AlwaysStoppedAnimation(Color(0xFF6366F1)), minHeight: 6),
               )
             ],
           ),
@@ -395,7 +402,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       if (['completed', 'deployed'].contains(t['status'])) stats[name]!.completed++;
     }
 
-    if (stats.isEmpty) return const Text('No assigned tasks yet', style: TextStyle(color: Colors.white54));
+    if (stats.isEmpty) return Text('No assigned tasks yet', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54)));
 
     final maxVal = stats.values.map((s) => s.total).reduce(max).toDouble();
 
@@ -407,18 +414,18 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           padding: const EdgeInsets.only(bottom: 12),
           child: Row(
             children: [
-              SizedBox(width: 80, child: Text(e.key, style: const TextStyle(color: Colors.white70, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis)),
+              SizedBox(width: 80, child: Text(e.key, style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7), fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis)),
               const SizedBox(width: 8),
               Expanded(
                 child: Stack(
                   children: [
-                    Container(height: 16, alignment: Alignment.centerLeft, child: FractionallySizedBox(widthFactor: pctTotal, child: Container(decoration: BoxDecoration(color: const Color(0xFF6366F1).withOpacity(0.3), borderRadius: BorderRadius.circular(4))))),
+                    Container(height: 16, alignment: Alignment.centerLeft, child: FractionallySizedBox(widthFactor: pctTotal, child: Container(decoration: BoxDecoration(color: const Color(0xFF6366F1).withValues(alpha: 0.3), borderRadius: BorderRadius.circular(4))))),
                     Container(height: 16, alignment: Alignment.centerLeft, child: FractionallySizedBox(widthFactor: pctTotal * pctComp, child: Container(decoration: BoxDecoration(color: const Color(0xFF6366F1), borderRadius: BorderRadius.circular(4))))),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
-              SizedBox(width: 30, child: Text('${e.value.total}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12))),
+              SizedBox(width: 30, child: Text('${e.value.total}', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.bold, fontSize: 12))),
             ],
           ),
         );

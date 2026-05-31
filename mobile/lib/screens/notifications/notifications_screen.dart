@@ -34,11 +34,11 @@ class NotificationsScreen extends StatelessWidget {
           final docs = snap.data?.docs ?? [];
           if (docs.isEmpty) {
             return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Text('🔔', style: TextStyle(fontSize: 48)),
+              Text('🔔', style: TextStyle(fontSize: 48)),
               const SizedBox(height: 12),
-              Text('No notifications', style: GoogleFonts.raleway(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
+              Text('No notifications', style: GoogleFonts.raleway(fontSize: 16, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
               const SizedBox(height: 6),
-              Text("You're all caught up!", style: TextStyle(color: Colors.white.withOpacity(0.4))),
+              Text("You're all caught up!", style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4))),
             ]));
           }
           return ListView.builder(
@@ -60,7 +60,7 @@ class NotificationsScreen extends StatelessWidget {
                 child: Container(
                   margin: const EdgeInsets.only(bottom: 8),
                   decoration: BoxDecoration(
-                    color: isRead ? const Color(0xFF0D1117) : accentColor.withOpacity(0.06),
+                    color: isRead ? Theme.of(context).cardColor : accentColor.withOpacity(0.06),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: isRead ? const Color(0xFF1E2D47) : accentColor.withOpacity(0.25)),
                   ),
@@ -83,16 +83,16 @@ class NotificationsScreen extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(color: accentColor.withOpacity(0.3)),
                               ),
-                              child: Center(child: Text(icons[type] ?? '🔔', style: const TextStyle(fontSize: 20))),
+                              child: Center(child: Text(icons[type] ?? '🔔', style: TextStyle(fontSize: 20))),
                             ),
                             const SizedBox(width: 12),
                             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(n['title'] ?? '', style: TextStyle(fontWeight: isRead ? FontWeight.w500 : FontWeight.w700, fontSize: 13.5, color: Colors.white)),
+                              Text(n['title'] ?? '', style: TextStyle(fontWeight: isRead ? FontWeight.w500 : FontWeight.w700, fontSize: 13.5, color: Theme.of(context).colorScheme.onSurface)),
                               const SizedBox(height: 2),
-                              Text(n['body'] ?? '', style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.5)), maxLines: 2),
+                              Text(n['body'] ?? '', style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5)), maxLines: 2),
                               if (ts != null) ...[
                                 const SizedBox(height: 4),
-                                Text(DateFormat('MMM d, h:mm a').format(ts), style: TextStyle(fontSize: 10.5, color: Colors.white.withOpacity(0.25))),
+                                Text(DateFormat('MMM d, h:mm a').format(ts), style: TextStyle(fontSize: 10.5, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.25))),
                               ],
                             ])),
                             if (!isRead) Container(width: 8, height: 8, decoration: BoxDecoration(color: accentColor, shape: BoxShape.circle)),

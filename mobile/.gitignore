@@ -46,3 +46,9 @@ app.*.map.json
 
 # Firebase secrets
 lib/firebase_options.dart
+
+# Keystore and Signing Secrets
+key.properties
+**/*.jks
+**/*.keystore
+google-services.json

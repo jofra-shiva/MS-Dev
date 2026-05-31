@@ -135,7 +135,7 @@ class _CreateMeetingScreenState extends State<CreateMeetingScreen> {
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
-          Text(text, style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13, fontWeight: FontWeight.w500)),
+          Text(text, style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13, fontWeight: FontWeight.w500)),
           if (extra != null) ...[const SizedBox(width: 8), extra],
         ],
       ),
@@ -145,16 +145,16 @@ class _CreateMeetingScreenState extends State<CreateMeetingScreen> {
   Widget _buildTextField({required TextEditingController controller, required String hint}) {
     return TextField(
       controller: controller,
-      style: const TextStyle(color: Colors.white, fontSize: 14),
+      style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 14),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(color: Color(0xFF475569), fontSize: 14),
+        hintStyle: TextStyle(color: Color(0xFF475569), fontSize: 14),
         filled: true,
         fillColor: const Color(0xFF0F172A),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF1E293B))),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF1E293B))),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF10B981))),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Color(0xFF1E293B))),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Color(0xFF1E293B))),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Color(0xFF10B981))),
       ),
     );
   }
@@ -162,12 +162,12 @@ class _CreateMeetingScreenState extends State<CreateMeetingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF070B14),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, size: 20, color: Colors.white),
+          icon: Icon(Icons.arrow_back_ios, size: 20, color: Theme.of(context).colorScheme.onSurface),
           onPressed: () => context.pop(),
         ),
       ),
@@ -183,7 +183,7 @@ class _CreateMeetingScreenState extends State<CreateMeetingScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('New Meeting', style: GoogleFonts.raleway(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white)),
+              Text('New Meeting', style: GoogleFonts.raleway(fontSize: 18, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
               const SizedBox(height: 24),
 
               Row(
@@ -222,12 +222,12 @@ class _CreateMeetingScreenState extends State<CreateMeetingScreen> {
                                 Expanded(
                                   child: Text(
                                     DateFormat('MM/dd/yy h:mm a').format(_selectedDate),
-                                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                                    style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 13),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
-                                const Icon(Icons.calendar_month_outlined, color: Color(0xFF475569), size: 16),
+                                Icon(Icons.calendar_month_outlined, color: Color(0xFF475569), size: 16),
                               ],
                             ),
                           ),
@@ -244,7 +244,7 @@ class _CreateMeetingScreenState extends State<CreateMeetingScreen> {
                 extra: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(color: const Color(0xFF10B981).withOpacity(0.1), borderRadius: BorderRadius.circular(99)),
-                  child: const Text('From last meeting', style: TextStyle(color: Color(0xFF10B981), fontSize: 9, fontWeight: FontWeight.bold)),
+                  child: Text('From last meeting', style: TextStyle(color: Color(0xFF10B981), fontSize: 9, fontWeight: FontWeight.bold)),
                 )
               ),
               _buildTextField(controller: _linkCtrl, hint: 'https://meet.google.com/...'),
@@ -288,11 +288,11 @@ class _CreateMeetingScreenState extends State<CreateMeetingScreen> {
                                 backgroundColor: const Color(0xFF1E293B),
                                 backgroundImage: photo != null && photo.startsWith('http') ? NetworkImage(photo) : null,
                                 child: photo == null || !photo.startsWith('http')
-                                    ? Text(name.isNotEmpty ? name[0].toUpperCase() : 'U', style: const TextStyle(fontSize: 8, color: Colors.white, fontWeight: FontWeight.bold))
+                                    ? Text(name.isNotEmpty ? name[0].toUpperCase() : 'U', style: TextStyle(fontSize: 8, color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.bold))
                                     : null,
                               ),
                               const SizedBox(width: 6),
-                              Text(name.split(' ').first, style: TextStyle(color: isSelected ? const Color(0xFF10B981) : Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                              Text(name.split(' ').first, style: TextStyle(color: isSelected ? const Color(0xFF10B981) : Theme.of(context).colorScheme.onSurface, fontSize: 12, fontWeight: FontWeight.bold)),
                             ],
                           ),
                         ),
@@ -309,11 +309,11 @@ class _CreateMeetingScreenState extends State<CreateMeetingScreen> {
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                      side: const BorderSide(color: Color(0xFF1E293B)),
+                      side: BorderSide(color: Color(0xFF1E293B)),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                     onPressed: () => context.pop(),
-                    child: const Text('Cancel', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                    child: Text('Cancel', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.bold, fontSize: 13)),
                   ),
                   const SizedBox(width: 12),
                   ElevatedButton(
@@ -325,8 +325,8 @@ class _CreateMeetingScreenState extends State<CreateMeetingScreen> {
                     ),
                     onPressed: _isLoading ? null : _saveMeeting,
                     child: _isLoading 
-                      ? const SizedBox(height: 18, width: 18, child: MsDevLoader(small: true, color: Colors.white)) 
-                      : const Text('Save Meeting', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w800, fontSize: 13)),
+                      ? SizedBox(height: 18, width: 18, child: MsDevLoader(small: true, color: Theme.of(context).colorScheme.onSurface)) 
+                      : Text('Save Meeting', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w800, fontSize: 13)),
                   ),
                 ],
               ),

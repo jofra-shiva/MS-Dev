@@ -2,7 +2,7 @@
   "name": "msdev-tasks",
   "displayName": "MSDEV Tasks",
   "description": "Manage your MSDEV project tasks directly from VS Code with real-time Firebase sync.",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "license": "MIT",
   "publisher": "jofrashiva",
   "icon": "media/icon.png",

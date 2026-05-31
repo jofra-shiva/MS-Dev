@@ -51,12 +51,12 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        backgroundColor: const Color(0xFF0F172A),
-        title: const Text('Delete Meeting', style: TextStyle(color: Colors.white)),
-        content: const Text('Are you sure you want to delete this meeting?', style: TextStyle(color: Colors.white70)),
+        backgroundColor: Theme.of(context).cardColor,
+        title: Text('Delete Meeting', style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
+        content: Text('Are you sure you want to delete this meeting?', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel', style: TextStyle(color: Colors.white54))),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete', style: TextStyle(color: Colors.redAccent))),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Cancel', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54)))),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text('Delete', style: TextStyle(color: Colors.redAccent))),
         ],
       )
     );
@@ -76,19 +76,19 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
     final result = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        backgroundColor: const Color(0xFF0F172A),
-        title: const Text('Edit Meeting', style: TextStyle(color: Colors.white)),
+        backgroundColor: Theme.of(context).cardColor,
+        title: Text('Edit Meeting', style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: titleCtrl, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Meeting Name', labelStyle: TextStyle(color: Colors.white54))),
-            const SizedBox(height: 12),
-            TextField(controller: linkCtrl, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Meeting Link', labelStyle: TextStyle(color: Colors.white54))),
+            TextField(controller: titleCtrl, style: TextStyle(color: Theme.of(context).colorScheme.onSurface), decoration: InputDecoration(labelText: 'Meeting Name', labelStyle: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54)))),
+            SizedBox(height: 12),
+            TextField(controller: linkCtrl, style: TextStyle(color: Theme.of(context).colorScheme.onSurface), decoration: InputDecoration(labelText: 'Meeting Link', labelStyle: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54)))),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel', style: TextStyle(color: Colors.white54))),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Save', style: TextStyle(color: Color(0xFF10B981)))),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Cancel', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54)))),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text('Save', style: TextStyle(color: Color(0xFF10B981)))),
         ],
       )
     );
@@ -128,8 +128,8 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
           .snapshots(),
       builder: (context, meetingSnap) {
         if (!meetingSnap.hasData) {
-          return const Scaffold(
-            backgroundColor: Color(0xFF070B14),
+          return Scaffold(
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
             body: Center(child: MsDevLoader(color: Color(0xFFF59E0B))),
           );
         }
@@ -166,39 +166,39 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
             final members = projectData['members'] as Map<String, dynamic>? ?? {};
 
             return Scaffold(
-              backgroundColor: const Color(0xFF070B14),
+              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
               appBar: AppBar(
                 backgroundColor: Colors.transparent,
                 elevation: 0,
                 leading: IconButton(
-                  icon: const Icon(Icons.arrow_back_ios, size: 20, color: Colors.white),
+                  icon: Icon(Icons.arrow_back_ios, size: 20, color: Theme.of(context).colorScheme.onSurface),
                   onPressed: () => context.canPop() ? context.pop() : context.go('/projects/${widget.projectId}/meetings'),
                 ),
                 title: Text(title,
-                    style: GoogleFonts.raleway(fontWeight: FontWeight.w800, color: Colors.white, fontSize: 16),
+                    style: GoogleFonts.raleway(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface, fontSize: 16),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis),
                 actions: [
                   IconButton(
-                    icon: const Icon(Icons.edit_outlined, color: Colors.white54, size: 20),
+                    icon: Icon(Icons.edit_outlined, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54), size: 20),
                     onPressed: () => _editMeeting(m),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
+                    icon: Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
                     onPressed: _deleteMeeting,
                   ),
                   if (status != 'completed')
                     TextButton(
                       onPressed: _markCompleted,
-                      child: const Text('Complete', style: TextStyle(color: Color(0xFF10B981), fontWeight: FontWeight.w700, fontSize: 13)),
+                      child: Text('Complete', style: TextStyle(color: Color(0xFF10B981), fontWeight: FontWeight.w700, fontSize: 13)),
                     ),
                 ],
               ),
               floatingActionButton: FloatingActionButton.extended(
                 onPressed: () => _showAddTaskSheet(m, members),
                 backgroundColor: const Color(0xFFF59E0B),
-                icon: const Icon(Icons.add_task, color: Colors.white),
-                label: Text('Add Task', style: GoogleFonts.raleway(fontWeight: FontWeight.w700, color: Colors.white)),
+                icon: Icon(Icons.add_task, color: Theme.of(context).colorScheme.onSurface),
+                label: Text('Add Task', style: GoogleFonts.raleway(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
               ),
               body: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
@@ -208,9 +208,9 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0D1117),
+                      color: Theme.of(context).cardColor,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white.withOpacity(0.05)),
+                      border: Border.all(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -226,33 +226,33 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
                           ),
                         ]),
                         if (scheduledAt != null) ...[
-                          const SizedBox(height: 12),
+                          SizedBox(height: 12),
                           Row(children: [
-                            const Icon(Icons.calendar_today_outlined, size: 14, color: Color(0xFFF59E0B)),
-                            const SizedBox(width: 8),
+                            Icon(Icons.calendar_today_outlined, size: 14, color: Color(0xFFF59E0B)),
+                            SizedBox(width: 8),
                             Text(
                               DateFormat('EEEE, MMMM d, yyyy  ·  h:mm a').format(scheduledAt),
-                              style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 13, fontWeight: FontWeight.w500),
+                              style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7), fontSize: 13, fontWeight: FontWeight.w500),
                             ),
                           ]),
                         ],
                         if (agenda.isNotEmpty) ...[
-                          const SizedBox(height: 12),
+                          SizedBox(height: 12),
                           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            const Icon(Icons.notes_outlined, size: 14, color: Color(0xFF38BDF8)),
-                            const SizedBox(width: 8),
+                            Icon(Icons.notes_outlined, size: 14, color: Color(0xFF38BDF8)),
+                            SizedBox(width: 8),
                             Expanded(
-                              child: Text(agenda, style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 13, height: 1.5)),
+                              child: Text(agenda, style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5), fontSize: 13, height: 1.5)),
                             ),
                           ]),
                         ],
                         if (m['link'] != null && m['link'].toString().isNotEmpty) ...[
-                          const SizedBox(height: 16),
+                          SizedBox(height: 16),
                           OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                              side: const BorderSide(color: Color(0xFF1E293B)),
-                              backgroundColor: Colors.white.withOpacity(0.02),
+                              side: BorderSide(color: Theme.of(context).dividerColor),
+                              backgroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.02),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                               minimumSize: const Size(double.infinity, 0),
                             ),
@@ -265,28 +265,28 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
                                 if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open link')));
                               }
                             },
-                            icon: const Icon(Icons.language, color: Color(0xFF38BDF8), size: 16),
-                            label: const Text('Join Meeting / Live Link', style: TextStyle(color: Color(0xFF38BDF8), fontSize: 13, fontWeight: FontWeight.bold)),
+                            icon: Icon(Icons.language, color: Color(0xFF38BDF8), size: 16),
+                            label: Text('Join Meeting / Live Link', style: TextStyle(color: Color(0xFF38BDF8), fontSize: 13, fontWeight: FontWeight.bold)),
                           ),
                         ],
                       ],
                     ),
                   ).animate().fadeIn(delay: 50.ms).slideY(begin: 0.1),
 
-                  const SizedBox(height: 20),
+                  SizedBox(height: 20),
 
                   // Attendees
                   _SectionHeader(title: 'Attendees', icon: Icons.people_outline, count: attendeeUids.length),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
                   if (attendeeUids.isEmpty)
                     _emptyNote('No attendees')
                   else
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0D1117),
+                        color: Theme.of(context).cardColor,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.white.withOpacity(0.05)),
+                        border: Border.all(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05)),
                       ),
                       child: Wrap(
                         spacing: 8,
@@ -300,7 +300,7 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
                       ),
                     ).animate().fadeIn(delay: 100.ms).slideY(begin: 0.1),
 
-                  const SizedBox(height: 20),
+                  SizedBox(height: 20),
 
                   // Notes section
                   Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -314,16 +314,16 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
                             color: const Color(0xFFF59E0B).withOpacity(0.1),
                             borderRadius: BorderRadius.circular(99),
                           ),
-                          child: const Text('Edit', style: TextStyle(color: Color(0xFFF59E0B), fontSize: 12, fontWeight: FontWeight.w700)),
+                          child: Text('Edit', style: TextStyle(color: Color(0xFFF59E0B), fontSize: 12, fontWeight: FontWeight.w700)),
                         ),
                       )
                     else
                       Row(children: [
                         GestureDetector(
                           onTap: () => setState(() { _notesCtrl.text = notes; _notesEditing = false; }),
-                          child: const Text('Cancel', style: TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.w600)),
+                          child: Text('Cancel', style: TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.w600)),
                         ),
-                        const SizedBox(width: 12),
+                        SizedBox(width: 12),
                         GestureDetector(
                           onTap: _notesSaving ? null : () => _saveNotes(title),
                           child: Container(
@@ -333,46 +333,46 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
                               borderRadius: BorderRadius.circular(99),
                             ),
                             child: _notesSaving
-                                ? const SizedBox(width: 12, height: 12, child: MsDevLoader(small: true, color: Colors.white))
-                                : const Text('Save', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                                ? SizedBox(width: 12, height: 12, child: CircularProgressIndicator(color: Theme.of(context).colorScheme.onSurface, strokeWidth: 2))
+                                : Text('Save', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 12, fontWeight: FontWeight.w700)),
                           ),
                         ),
                       ]),
                   ]),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
                   AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0D1117),
+                      color: Theme.of(context).cardColor,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: _notesEditing
                             ? const Color(0xFFF59E0B).withOpacity(0.4)
-                            : Colors.white.withOpacity(0.05),
+                            : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05),
                       ),
                     ),
                     child: _notesEditing
                         ? TextField(
                             controller: _notesCtrl,
-                            style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 13, height: 1.6),
+                            style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.85), fontSize: 13, height: 1.6),
                             maxLines: null,
                             autofocus: true,
-                            decoration: const InputDecoration.collapsed(
+                            decoration: InputDecoration.collapsed(
                               hintText: 'Write meeting notes, decisions, action items...',
-                              hintStyle: TextStyle(color: Colors.white24, fontSize: 13),
+                              hintStyle: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.24), fontSize: 13),
                             ),
                           )
                         : notes.isEmpty
-                            ? Text('Tap Edit to add meeting notes', style: TextStyle(color: Colors.white.withOpacity(0.25), fontSize: 13))
-                            : Text(notes, style: TextStyle(color: Colors.white.withOpacity(0.75), fontSize: 13, height: 1.6)),
+                            ? Text('Tap Edit to add meeting notes', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.25), fontSize: 13))
+                            : Text(notes, style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.75), fontSize: 13, height: 1.6)),
                   ).animate().fadeIn(delay: 150.ms),
 
-                  const SizedBox(height: 24),
+                  SizedBox(height: 24),
 
                   // Action Items / Tasks
                   _SectionHeader(title: 'Action Items', icon: Icons.task_alt_outlined, count: taskIds.length),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
                   if (taskIds.isEmpty)
                     _emptyNote('No tasks yet — tap + Add Task to assign action items')
                   else
@@ -409,12 +409,12 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFF0D1117),
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withOpacity(0.05)),
+        border: Border.all(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05)),
       ),
       child: Center(
-        child: Text(text, style: TextStyle(color: Colors.white.withOpacity(0.25), fontSize: 13), textAlign: TextAlign.center),
+        child: Text(text, style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.25), fontSize: 13), textAlign: TextAlign.center),
       ),
     );
   }
@@ -429,18 +429,18 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(children: [
-      Icon(icon, size: 16, color: Colors.white.withOpacity(0.5)),
-      const SizedBox(width: 8),
-      Text(title, style: GoogleFonts.raleway(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white)),
+      Icon(icon, size: 16, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5)),
+      SizedBox(width: 8),
+      Text(title, style: GoogleFonts.raleway(fontSize: 14, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
       if (count != null) ...[
-        const SizedBox(width: 8),
+        SizedBox(width: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.08),
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(99),
           ),
-          child: Text('$count', style: TextStyle(fontSize: 11, color: Colors.white.withOpacity(0.5), fontWeight: FontWeight.w700)),
+          child: Text('$count', style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5), fontWeight: FontWeight.w700)),
         ),
       ],
     ]);
@@ -457,22 +457,22 @@ class _AttendeeChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: Colors.white.withOpacity(0.08)),
+        border: Border.all(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08)),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         CircleAvatar(
           radius: 10,
-          backgroundColor: const Color(0xFF1E2740),
+          backgroundColor: Theme.of(context).colorScheme.surface,
           backgroundImage: photoUrl != null && photoUrl!.startsWith('http') ? NetworkImage(photoUrl!) : null,
           child: photoUrl == null || !photoUrl!.startsWith('http')
               ? Text(name.isNotEmpty ? name[0].toUpperCase() : 'U',
-                  style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: Colors.white))
+                  style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface))
               : null,
         ),
-        const SizedBox(width: 6),
-        Text(name.split(' ').first, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+        SizedBox(width: 6),
+        Text(name.split(' ').first, style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 12, fontWeight: FontWeight.w600)),
       ]),
     );
   }
@@ -509,7 +509,7 @@ class _ActionItemTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: const Color(0xFF0D1117),
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(12),
         border: Border(left: BorderSide(color: sColor, width: 3)),
       ),
@@ -517,26 +517,26 @@ class _ActionItemTile extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(task['module'] as String? ?? task['title'] as String? ?? '',
-                style: GoogleFonts.raleway(fontWeight: FontWeight.w700, fontSize: 13, color: Colors.white),
+                style: GoogleFonts.raleway(fontWeight: FontWeight.w700, fontSize: 13, color: Theme.of(context).colorScheme.onSurface),
                 maxLines: 2),
             if (assigneeName.isNotEmpty) ...[
-              const SizedBox(height: 4),
+              SizedBox(height: 4),
               Row(children: [
-                Icon(Icons.person_outline, size: 11, color: Colors.white.withOpacity(0.35)),
-                const SizedBox(width: 4),
-                Text(assigneeName, style: TextStyle(fontSize: 11, color: Colors.white.withOpacity(0.4))),
+                Icon(Icons.person_outline, size: 11, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.35)),
+                SizedBox(width: 4),
+                Text(assigneeName, style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4))),
               ]),
             ],
           ]),
         ),
-        const SizedBox(width: 12),
+        SizedBox(width: 12),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(color: pColor.withOpacity(0.15), borderRadius: BorderRadius.circular(99)),
             child: Text(priority.toUpperCase(), style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: pColor)),
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: 4),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(color: sColor.withOpacity(0.12), borderRadius: BorderRadius.circular(99)),
@@ -647,8 +647,8 @@ class _AddTaskSheetState extends State<_AddTaskSheet> {
         .toList();
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Color(0xFF0D1117),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: EdgeInsets.fromLTRB(24, 0, 24, MediaQuery.of(context).viewInsets.bottom + 24),
@@ -663,48 +663,48 @@ class _AddTaskSheetState extends State<_AddTaskSheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.15),
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(99),
               ),
             ),
           ),
-          Text('New Action Item', style: GoogleFonts.raleway(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white)),
-          Text('Linked to "${widget.meetingTitle}"', style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.4))),
-          const SizedBox(height: 20),
+          Text('New Action Item', style: GoogleFonts.raleway(fontSize: 18, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
+          Text('Linked to "${widget.meetingTitle}"', style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4))),
+          SizedBox(height: 20),
 
           // Title
           TextField(
             controller: _titleCtrl,
-            style: const TextStyle(color: Colors.white),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
             autofocus: true,
             decoration: InputDecoration(
               hintText: 'Task title',
-              hintStyle: TextStyle(color: Colors.white.withOpacity(0.3)),
+              hintStyle: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)),
               filled: true,
-              fillColor: Colors.white.withOpacity(0.05),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.white.withOpacity(0.1))),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.white.withOpacity(0.1))),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFF59E0B))),
+              fillColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.1))),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.1))),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Color(0xFFF59E0B))),
             ),
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: 14),
 
           // Assignee
           DropdownButtonFormField<String>(
             value: _assigneeUid,
             decoration: InputDecoration(
               labelText: 'Assign to',
-              labelStyle: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 13),
+              labelStyle: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4), fontSize: 13),
               filled: true,
-              fillColor: Colors.white.withOpacity(0.05),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.white.withOpacity(0.1))),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.white.withOpacity(0.1))),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFF59E0B))),
+              fillColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.1))),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.1))),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Color(0xFFF59E0B))),
             ),
-            dropdownColor: const Color(0xFF161B2E),
-            style: const TextStyle(color: Colors.white, fontSize: 14),
+            dropdownColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 14),
             items: [
-              const DropdownMenuItem(value: null, child: Text('Unassigned', style: TextStyle(color: Colors.white54))),
+              DropdownMenuItem(value: null, child: Text('Unassigned', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54)))),
               ...attendees.map((e) {
                 final name = e.value['displayName'] as String? ?? 'User';
                 return DropdownMenuItem(value: e.key, child: Text(name));
@@ -712,7 +712,7 @@ class _AddTaskSheetState extends State<_AddTaskSheet> {
             ],
             onChanged: (val) => setState(() => _assigneeUid = val),
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: 14),
 
           // Priority & Status row
           Row(children: [
@@ -724,7 +724,7 @@ class _AddTaskSheetState extends State<_AddTaskSheet> {
                 onChanged: (v) => setState(() => _priority = v!),
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12),
             Expanded(
               child: _DropdownField(
                 label: 'Status',
@@ -735,7 +735,7 @@ class _AddTaskSheetState extends State<_AddTaskSheet> {
               ),
             ),
           ]),
-          const SizedBox(height: 20),
+          SizedBox(height: 20),
 
           SizedBox(
             width: double.infinity,
@@ -744,11 +744,11 @@ class _AddTaskSheetState extends State<_AddTaskSheet> {
               onPressed: _isSaving ? null : _createTask,
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFF59E0B),
-                foregroundColor: Colors.white,
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               child: _isSaving
-                  ? const SizedBox(width: 20, height: 20, child: MsDevLoader(small: true, color: Colors.white))
+                  ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Theme.of(context).colorScheme.onSurface, strokeWidth: 2))
                   : Text('Create & Assign', style: GoogleFonts.raleway(fontWeight: FontWeight.w800, fontSize: 15)),
             ),
           ),
@@ -779,16 +779,16 @@ class _DropdownField extends StatelessWidget {
       value: value,
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 13),
+        labelStyle: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4), fontSize: 13),
         filled: true,
-        fillColor: Colors.white.withOpacity(0.05),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.white.withOpacity(0.1))),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.white.withOpacity(0.1))),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFF59E0B))),
+        fillColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.1))),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.1))),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Color(0xFFF59E0B))),
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       ),
-      dropdownColor: const Color(0xFF161B2E),
-      style: const TextStyle(color: Colors.white, fontSize: 13),
+      dropdownColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+      style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 13),
       items: items.asMap().entries.map((e) {
         final display = displayLabels != null ? displayLabels![e.key] : e.value;
         return DropdownMenuItem(value: e.value, child: Text(display));

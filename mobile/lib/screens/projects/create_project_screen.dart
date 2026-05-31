@@ -27,11 +27,11 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
   final _colors = ['#6366F1', '#8B5CF6', '#10B981', '#F59E0B', '#EF4444', '#38BDF8', '#EC4899', '#14B8A6'];
 
   InputDecoration _inputDec(String hint) => InputDecoration(
-    hintText: hint, hintStyle: TextStyle(color: Colors.white.withOpacity(0.3)),
-    filled: true, fillColor: Colors.white.withOpacity(0.05),
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.white.withOpacity(0.1))),
-    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.white.withOpacity(0.1))),
-    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFF59E0B))),
+    hintText: hint, hintStyle: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)),
+    filled: true, fillColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.1))),
+    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.1))),
+    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Color(0xFFF59E0B))),
   );
 
   Future<void> _createProject() async {
@@ -80,24 +80,24 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF070B14),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Kickoff something awesome!', style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 14)),
-            const SizedBox(height: 32),
+            Text('Kickoff something awesome!', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6), fontSize: 14)),
+            SizedBox(height: 32),
 
-            Text('Project Details', style: GoogleFonts.raleway(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
-            const SizedBox(height: 16),
-            TextField(controller: _nameCtrl, style: const TextStyle(color: Colors.white), decoration: _inputDec('Project Name')),
-            const SizedBox(height: 16),
-            TextField(controller: _descCtrl, style: const TextStyle(color: Colors.white), maxLines: 3, decoration: _inputDec('Description (optional)')),
-            const SizedBox(height: 16),
-            TextField(controller: _linkCtrl, style: const TextStyle(color: Colors.white), keyboardType: TextInputType.url, decoration: _inputDec('Live Link (optional)')),
+            Text('Project Details', style: GoogleFonts.raleway(fontSize: 16, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
+            SizedBox(height: 16),
+            TextField(controller: _nameCtrl, style: TextStyle(color: Theme.of(context).colorScheme.onSurface), decoration: _inputDec('Project Name')),
+            SizedBox(height: 16),
+            TextField(controller: _descCtrl, style: TextStyle(color: Theme.of(context).colorScheme.onSurface), maxLines: 3, decoration: _inputDec('Description (optional)')),
+            SizedBox(height: 16),
+            TextField(controller: _linkCtrl, style: TextStyle(color: Theme.of(context).colorScheme.onSurface), keyboardType: TextInputType.url, decoration: _inputDec('Live Link (optional)')),
             
-            const SizedBox(height: 48),
+            SizedBox(height: 48),
 
             SizedBox(
               width: double.infinity, 
@@ -106,12 +106,12 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                 onPressed: _isLoading ? null : _createProject,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFF59E0B), 
-                  foregroundColor: Colors.white, 
+                  foregroundColor: Theme.of(context).colorScheme.onSurface, 
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))
                 ),
                 child: _isLoading 
-                  ? const SizedBox(width: 24, height: 24, child: MsDevLoader(small: true, color: Colors.white))
-                  : const Text('Create Project', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  ? SizedBox(width: 24, height: 24, child: MsDevLoader(small: true, color: Theme.of(context).colorScheme.onSurface))
+                  : Text('Create Project', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
               ),
             ),
           ],

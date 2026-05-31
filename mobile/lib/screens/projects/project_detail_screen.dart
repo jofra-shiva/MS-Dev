@@ -15,7 +15,7 @@ class ProjectDetailScreen extends StatelessWidget {
     return StreamBuilder<DocumentSnapshot>(
       stream: FirebaseFirestore.instance.doc('projects/$projectId').snapshots(),
       builder: (context, snap) {
-        if (!snap.hasData) return const Scaffold(backgroundColor: Color(0xFF070B14), body: Center(child: MsDevLoader(color: Color(0xFFF59E0B))));
+        if (!snap.hasData) return Scaffold(backgroundColor: Theme.of(context).scaffoldBackgroundColor, body: Center(child: MsDevLoader(color: Color(0xFFF59E0B))));
         final p = snap.data!.data() as Map<String, dynamic>? ?? {};
         final members = p['members'] as Map<String, dynamic>? ?? {};
         return StreamBuilder<QuerySnapshot>(
@@ -41,13 +41,13 @@ class ProjectDetailScreen extends StatelessWidget {
             final topRecentTasks = recentTasks.take(10).toList();
 
             return Scaffold(
-              backgroundColor: const Color(0xFF070B14),
+              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
               appBar: AppBar(
                 backgroundColor: Colors.transparent,
                 elevation: 0,
                 title: _ProjectDropdownTitle(currentProjectId: projectId, currentProjectName: p['name'] ?? 'Project Overview'),
                 leading: IconButton(
-                  icon: const Icon(Icons.arrow_back_ios, size: 20, color: Colors.white),
+                  icon: Icon(Icons.arrow_back_ios, size: 20, color: Theme.of(context).colorScheme.onSurface),
                   onPressed: () {
                     if (context.canPop()) {
                       context.pop();
@@ -71,23 +71,23 @@ class ProjectDetailScreen extends StatelessWidget {
                       physics: const NeverScrollableScrollPhysics(),
                       childAspectRatio: 2.2,
                       children: [
-                        _buildStatCard('$totalTasks', 'Total Tasks', const Color(0xFFFBBF24)),
-                        _buildStatCard('$inProgressTasks', 'In Progress', const Color(0xFFF59E0B)),
-                        _buildStatCard('$completedTasks', 'Completed', const Color(0xFF10B981)),
-                        _buildStatCard('${members.length}', 'Team Size', const Color(0xFF38BDF8)),
+                        _buildStatCard(context, '$totalTasks', 'Total Tasks', const Color(0xFFFBBF24)),
+                        _buildStatCard(context, '$inProgressTasks', 'In Progress', const Color(0xFFF59E0B)),
+                        _buildStatCard(context, '$completedTasks', 'Completed', const Color(0xFF10B981)),
+                        _buildStatCard(context, '${members.length}', 'Team Size', const Color(0xFF38BDF8)),
                       ],
                     ).animate().fadeIn(delay: 100.ms).slideY(begin: 0.1),
 
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 12),
 
                     // Recent Tasks
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Recent Tasks', style: GoogleFonts.raleway(fontWeight: FontWeight.w800, fontSize: 16, color: Colors.white)),
+                        Text('Recent Tasks', style: GoogleFonts.raleway(fontWeight: FontWeight.w800, fontSize: 16, color: Theme.of(context).colorScheme.onSurface)),
                         GestureDetector(
                           onTap: () => context.go('/projects/$projectId/kanban'),
-                          child: const Text('View board →', style: TextStyle(color: Color(0xFFF59E0B), fontSize: 12, fontWeight: FontWeight.w700)),
+                          child: Text('View board →', style: TextStyle(color: Color(0xFFF59E0B), fontSize: 12, fontWeight: FontWeight.w700)),
                         ),
                       ],
                     ),
@@ -96,8 +96,8 @@ class ProjectDetailScreen extends StatelessWidget {
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(color: const Color(0xFF0D1117), borderRadius: BorderRadius.circular(16)),
-                        child: Center(child: Text('No tasks yet', style: TextStyle(color: Colors.white.withValues(alpha: 0.3)))),
+                        decoration: BoxDecoration(color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(16)),
+                        child: Center(child: Text('No tasks yet', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)))),
                       )
                     else
                       Column(
@@ -107,42 +107,50 @@ class ProjectDetailScreen extends StatelessWidget {
                         }).toList(),
                       ),
 
-                    const SizedBox(height: 30),
+                    const SizedBox(height: 16),
 
                     // Task Progress Card
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0D1117),
+                        color: Theme.of(context).cardColor,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+                        border: Border.all(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Task Progress', style: GoogleFonts.raleway(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+                          Text('Task Progress', style: GoogleFonts.raleway(fontSize: 16, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
                           const SizedBox(height: 16),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text('Overall completion', style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 13, fontWeight: FontWeight.w500)),
-                              Text('${pct.round()}%', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
+                              Text('Overall completion', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6), fontSize: 13, fontWeight: FontWeight.w500)),
+                              Text('${pct.round()}%', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w800, fontSize: 14)),
                             ],
                           ),
-                          const SizedBox(height: 16),
-                          Center(child: _WaterBottleProgress(pct: pct)),
-                          const SizedBox(height: 24),
-                          _buildProgressRow('Deployed', '$deployedTasks', const Color(0xFFEC4899)),
                           const SizedBox(height: 12),
-                          _buildProgressRow('GitHub Pushed', '$githubTasks', const Color(0xFF8B5CF6)),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(99),
+                            child: LinearProgressIndicator(
+                              value: pct / 100,
+                              minHeight: 8,
+                              backgroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+                              valueColor: const AlwaysStoppedAnimation(Color(0xFF38BDF8)),
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          _buildProgressRow(context, 'Deployed', '$deployedTasks', const Color(0xFFEC4899)),
                           const SizedBox(height: 12),
-                          _buildProgressRow('Completed', '$completedTasks', const Color(0xFF10B981)),
+                          _buildProgressRow(context, 'GitHub Pushed', '$githubTasks', const Color(0xFF8B5CF6)),
                           const SizedBox(height: 12),
-                          _buildProgressRow('Testing', '$testingTasks', const Color(0xFF38BDF8)),
+                          _buildProgressRow(context, 'Completed', '$completedTasks', const Color(0xFF10B981)),
                           const SizedBox(height: 12),
-                          _buildProgressRow('In Progress', '$inProgressTasks', const Color(0xFFF59E0B)),
+                          _buildProgressRow(context, 'Testing', '$testingTasks', const Color(0xFF38BDF8)),
                           const SizedBox(height: 12),
-                          _buildProgressRow('Pending', '$pendingTasks', const Color(0xFF475569)),
+                          _buildProgressRow(context, 'In Progress', '$inProgressTasks', const Color(0xFFF59E0B)),
+                          const SizedBox(height: 12),
+                          _buildProgressRow(context, 'Pending', '$pendingTasks', const Color(0xFF475569)),
                         ],
                       ),
                     ).animate().fadeIn(delay: 200.ms).slideY(begin: 0.1),
@@ -153,35 +161,35 @@ class ProjectDetailScreen extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0D1117),
+                        color: Theme.of(context).cardColor,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+                        border: Border.all(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('GitHub Integration', style: GoogleFonts.raleway(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+                          Text('GitHub Integration', style: GoogleFonts.raleway(fontSize: 16, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
                           const SizedBox(height: 12),
                           if (p['github']?['connected'] == true) ...[
                             Row(
                               children: [
-                                Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFF10B981), shape: BoxShape.circle)),
+                                Container(width: 8, height: 8, decoration: BoxDecoration(color: Color(0xFF10B981), shape: BoxShape.circle)),
                                 const SizedBox(width: 8),
-                                const Text('Connected', style: TextStyle(color: Color(0xFF10B981), fontWeight: FontWeight.w700, fontSize: 14)),
+                                Text('Connected', style: TextStyle(color: Color(0xFF10B981), fontWeight: FontWeight.w700, fontSize: 14)),
                               ],
                             ),
                             const SizedBox(height: 6),
-                            Text('${p['github']['repoOwner']}/${p['github']['repoName']}', style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 13)),
+                            Text('${p['github']['repoOwner']}/${p['github']['repoName']}', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6), fontSize: 13)),
                             const SizedBox(height: 12),
                             Row(
                               children: [
-                                const Icon(Icons.flash_on, color: Color(0xFFF59E0B), size: 14),
+                                Icon(Icons.flash_on, color: Color(0xFFF59E0B), size: 14),
                                 const SizedBox(width: 4),
-                                Text('${p['stats']?['totalCommits'] ?? 0} commits tracked', style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 12, fontWeight: FontWeight.w500)),
+                                Text('${p['stats']?['totalCommits'] ?? 0} commits tracked', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5), fontSize: 12, fontWeight: FontWeight.w500)),
                               ],
                             ),
                           ] else ...[
-                            Text('Not connected', style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 13)),
+                            Text('Not connected', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5), fontSize: 13)),
                             const SizedBox(height: 8),
                             TextButton(
                               onPressed: () {},
@@ -190,7 +198,7 @@ class ProjectDetailScreen extends StatelessWidget {
                                 minimumSize: const Size(0, 0),
                                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               ),
-                              child: const Text('Connect Repository →', style: TextStyle(color: Color(0xFFF59E0B), fontSize: 13, fontWeight: FontWeight.w700)),
+                              child: Text('Connect Repository →', style: TextStyle(color: Color(0xFFF59E0B), fontSize: 13, fontWeight: FontWeight.w700)),
                             ),
                           ],
                         ],
@@ -203,9 +211,9 @@ class ProjectDetailScreen extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0D1117),
+                        color: Theme.of(context).cardColor,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+                        border: Border.all(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -213,17 +221,17 @@ class ProjectDetailScreen extends StatelessWidget {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text('Team Members', style: GoogleFonts.raleway(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+                              Text('Team Members', style: GoogleFonts.raleway(fontSize: 16, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
                               GestureDetector(
                                 onTap: () => context.go('/projects/$projectId/settings'),
-                                child: const Text('Manage →', style: TextStyle(color: Color(0xFFF59E0B), fontSize: 12, fontWeight: FontWeight.w700)),
+                                child: Text('Manage →', style: TextStyle(color: Color(0xFFF59E0B), fontSize: 12, fontWeight: FontWeight.w700)),
                               ),
                             ],
                           ),
                           const SizedBox(height: 16),
                           ...members.entries.map((e) {
                             final m = e.value as Map<String, dynamic>;
-                            return _buildTeamMember(m);
+                            return _buildTeamMember(context, m);
                           }),
                         ],
                       ),
@@ -240,13 +248,13 @@ class ProjectDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildStatCard(String value, String label, Color color) {
+  Widget _buildStatCard(BuildContext context, String value, String label, Color color) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF0D1117),
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+        border: Border.all(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -254,25 +262,25 @@ class ProjectDetailScreen extends StatelessWidget {
         children: [
           Text(value, style: GoogleFonts.raleway(fontSize: 22, fontWeight: FontWeight.w800, color: color)),
           const SizedBox(height: 4),
-          Text(label, style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.5), fontWeight: FontWeight.w600)),
+          Text(label, style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5), fontWeight: FontWeight.w600)),
         ],
       ),
     );
   }
 
-  Widget _buildProgressRow(String label, String value, Color dotColor) {
+  Widget _buildProgressRow(BuildContext context, String label, String value, Color dotColor) {
     return Row(
       children: [
         Container(width: 8, height: 8, decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle)),
         const SizedBox(width: 10),
-        Text(label, style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 13, fontWeight: FontWeight.w500)),
+        Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7), fontSize: 13, fontWeight: FontWeight.w500)),
         const Spacer(),
-        Text(value, style: GoogleFonts.raleway(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800)),
+        Text(value, style: GoogleFonts.raleway(color: Theme.of(context).colorScheme.onSurface, fontSize: 14, fontWeight: FontWeight.w800)),
       ],
     );
   }
 
-  Widget _buildTeamMember(Map<String, dynamic> m) {
+  Widget _buildTeamMember(BuildContext context, Map<String, dynamic> m) {
     final name = m['displayName'] as String? ?? 'User';
     final email = m['email'] as String? ?? '';
     final role = m['role'] as String? ?? 'MEMBER';
@@ -285,12 +293,12 @@ class ProjectDetailScreen extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 18,
-            backgroundColor: const Color(0xFF1E2740),
+            backgroundColor: Theme.of(context).colorScheme.surface,
             backgroundImage: (photo != null && photo.isNotEmpty && !photo.startsWith('/'))
                 ? NetworkImage(photo)
                 : null,
             child: (photo == null || photo.isEmpty)
-                ? Text(name.isNotEmpty ? name[0].toUpperCase() : 'U', style: GoogleFonts.raleway(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white))
+                ? Text(name.isNotEmpty ? name[0].toUpperCase() : 'U', style: GoogleFonts.raleway(fontSize: 12, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface))
                 : null,
           ),
           const SizedBox(width: 12),
@@ -298,8 +306,8 @@ class ProjectDetailScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, style: GoogleFonts.raleway(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white), maxLines: 1, overflow: TextOverflow.ellipsis),
-                Text(email, style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.5)), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(name, style: GoogleFonts.raleway(fontSize: 14, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(email, style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5)), maxLines: 1, overflow: TextOverflow.ellipsis),
               ],
             ),
           ),
@@ -343,9 +351,9 @@ class _TaskTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: const Color(0xFF0D1117),
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+        border: Border.all(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05)),
       ),
       child: Row(children: [
         Container(
@@ -355,7 +363,7 @@ class _TaskTile extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(task['title'] ?? '', style: GoogleFonts.raleway(fontWeight: FontWeight.w700, fontSize: 13, color: Colors.white), maxLines: 1, overflow: TextOverflow.ellipsis),
+          Text(task['title'] ?? '', style: GoogleFonts.raleway(fontWeight: FontWeight.w700, fontSize: 13, color: Theme.of(context).colorScheme.onSurface), maxLines: 1, overflow: TextOverflow.ellipsis),
         ])),
         const SizedBox(width: 12),
         Container(
@@ -380,7 +388,7 @@ class _ProjectDropdownTitle extends StatelessWidget {
     final isSuperAdmin = email == 'shivaprakash3115@gmail.com';
 
     if (uid == null) {
-      return Text(currentProjectName, style: GoogleFonts.raleway(fontWeight: FontWeight.w800, color: Colors.white, fontSize: 18));
+      return Text(currentProjectName, style: GoogleFonts.raleway(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface, fontSize: 18));
     }
 
     final projectsStream = isSuperAdmin
@@ -393,7 +401,7 @@ class _ProjectDropdownTitle extends StatelessWidget {
       stream: projectsStream,
       builder: (context, snap) {
         if (!snap.hasData) {
-          return Text(currentProjectName, style: GoogleFonts.raleway(fontWeight: FontWeight.w800, color: Colors.white, fontSize: 18));
+          return Text(currentProjectName, style: GoogleFonts.raleway(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface, fontSize: 18));
         }
 
         final docs = snap.data!.docs;
@@ -401,7 +409,7 @@ class _ProjectDropdownTitle extends StatelessWidget {
           final p = d.data() as Map<String, dynamic>;
           return PopupMenuItem<String>(
             value: d.id,
-            child: Text(p['name'] ?? 'Project', style: GoogleFonts.raleway(fontWeight: FontWeight.w600, color: Colors.white), maxLines: 1, overflow: TextOverflow.ellipsis),
+            child: Text(p['name'] ?? 'Project', style: GoogleFonts.raleway(fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface), maxLines: 1, overflow: TextOverflow.ellipsis),
           );
         }).toList();
 
@@ -410,7 +418,7 @@ class _ProjectDropdownTitle extends StatelessWidget {
             value: 'CREATE_NEW',
             child: Row(
               children: [
-                const Icon(Icons.add, color: Color(0xFFF59E0B), size: 18),
+                Icon(Icons.add, color: Color(0xFFF59E0B), size: 18),
                 const SizedBox(width: 8),
                 Text('New Project', style: GoogleFonts.raleway(fontWeight: FontWeight.w700, color: const Color(0xFFF59E0B))),
               ],
@@ -420,15 +428,15 @@ class _ProjectDropdownTitle extends StatelessWidget {
 
         return PopupMenuButton<String>(
           initialValue: currentProjectId,
-          color: const Color(0xFF0D1117),
+          color: Theme.of(context).cardColor,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           offset: const Offset(0, 40),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Flexible(child: Text(currentProjectName, style: GoogleFonts.raleway(fontWeight: FontWeight.w800, color: Colors.white, fontSize: 18), maxLines: 1, overflow: TextOverflow.ellipsis)),
+              Flexible(child: Text(currentProjectName, style: GoogleFonts.raleway(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface, fontSize: 18), maxLines: 1, overflow: TextOverflow.ellipsis)),
               const SizedBox(width: 4),
-              const Icon(Icons.keyboard_arrow_down, color: Colors.white, size: 20),
+              Icon(Icons.keyboard_arrow_down, color: Theme.of(context).colorScheme.onSurface, size: 20),
             ],
           ),
           itemBuilder: (context) => items,
@@ -445,58 +453,3 @@ class _ProjectDropdownTitle extends StatelessWidget {
   }
 }
 
-class _WaterBottleProgress extends StatelessWidget {
-  final double pct;
-  const _WaterBottleProgress({required this.pct});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 100,
-      height: 160,
-      decoration: BoxDecoration(
-        color: const Color(0xFF070B14),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.2), width: 3),
-        boxShadow: [
-          BoxShadow(color: const Color(0xFF38BDF8).withValues(alpha: 0.1), blurRadius: 10, spreadRadius: 2),
-        ],
-      ),
-      child: Stack(
-        alignment: Alignment.bottomCenter,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(13),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 1500),
-              curve: Curves.easeOutCubic,
-              height: 160 * (pct / 100),
-              width: double.infinity,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.bottomCenter,
-                  end: Alignment.topCenter,
-                  colors: [
-                    const Color(0xFF0284C7),
-                    const Color(0xFF38BDF8).withValues(alpha: 0.8),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Center(
-            child: Text(
-              '${pct.round()}%',
-              style: GoogleFonts.raleway(
-                fontSize: 24,
-                fontWeight: FontWeight.w900,
-                color: pct > 50 ? Colors.white : const Color(0xFF38BDF8),
-                shadows: [Shadow(color: Colors.black.withValues(alpha: 0.5), blurRadius: 4)],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

@@ -13,7 +13,7 @@ class ProjectShellScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       extendBody: true,
-      backgroundColor: const Color(0xFF070B14),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: child,
       bottomNavigationBar: _ProjectScrollableBottomNav(projectId: projectId),
     );
@@ -61,22 +61,22 @@ class _ProjectScrollableBottomNavState extends State<_ProjectScrollableBottomNav
       children: [
         SafeArea(
           child: Container(
-          margin: const EdgeInsets.only(bottom: 16),
-          height: 60,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: const Color(0xFF141C2F),
-                borderRadius: BorderRadius.circular(99),
-                border: Border.all(color: Colors.white.withOpacity(0.1)),
-                boxShadow: [
-                  BoxShadow(color: Colors.black.withOpacity(0.3), blurRadius: 10, offset: const Offset(0, 5)),
-                ],
-              ),
-              child: Row(
+            margin: const EdgeInsets.only(bottom: 8, left: 16, right: 16),
+            height: 60,
+            decoration: BoxDecoration(
+              color: Theme.of(context).cardColor,
+              borderRadius: BorderRadius.circular(99),
+              border: Border.all(color: Theme.of(context).dividerColor),
+              boxShadow: [
+                BoxShadow(color: Theme.of(context).shadowColor.withValues(alpha: 0.1), blurRadius: 10, offset: const Offset(0, 5)),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: _tabs.asMap().entries.map((e) {
                   final i = e.key;
@@ -118,13 +118,13 @@ class ProjectPlaceholderScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF070B14),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: Text(title, style: const TextStyle(color: Colors.white)),
+        title: Text(title, style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Colors.white, size: 20),
+          icon: Icon(Icons.arrow_back_ios, color: Theme.of(context).colorScheme.onSurface, size: 20),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -135,7 +135,7 @@ class ProjectPlaceholderScreen extends StatelessWidget {
         ),
       ),
       body: Center(
-        child: Text('$title Screen Coming Soon', style: TextStyle(color: Colors.white.withOpacity(0.5))),
+        child: Text('$title Screen Coming Soon', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5))),
       ),
     );
   }

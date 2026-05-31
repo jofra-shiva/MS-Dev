@@ -26,23 +26,23 @@ class _TrackerScreenState extends State<TrackerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF070B14),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, size: 20, color: Colors.white),
+          icon: Icon(Icons.arrow_back_ios, size: 20, color: Theme.of(context).colorScheme.onSurface),
           onPressed: () => context.canPop() ? context.pop() : context.go('/projects/${widget.projectId}'),
         ),
-        title: Text('Project Tracker', style: GoogleFonts.raleway(fontWeight: FontWeight.w800, color: Colors.white, fontSize: 18)),
+        title: Text('Project Tracker', style: GoogleFonts.raleway(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface, fontSize: 18)),
       ),
       body: StreamBuilder<QuerySnapshot>(
         stream: FirebaseFirestore.instance.collection('projects/${widget.projectId}/tasks').orderBy('createdAt', descending: true).snapshots(),
         builder: (context, snap) {
           if (snap.connectionState == ConnectionState.waiting) {
-            return const Center(child: MsDevLoader(color: Color(0xFF10B981)));
+            return Center(child: MsDevLoader(color: Color(0xFF10B981)));
           }
 
           final allTasks = snap.data?.docs ?? [];
@@ -59,11 +59,11 @@ class _TrackerScreenState extends State<TrackerScreen> {
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        Text('${allTasks.length} tasks · Spreadsheet view', style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 13)),
+                        Text('${allTasks.length} tasks · Spreadsheet view', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5), fontSize: 13)),
                         const SizedBox(width: 12),
-                        const Icon(Icons.circle, color: Color(0xFF10B981), size: 8),
+                        Icon(Icons.circle, color: Color(0xFF10B981), size: 8),
                         const SizedBox(width: 4),
-                        const Text('Live update', style: TextStyle(color: Color(0xFF10B981), fontSize: 11, fontWeight: FontWeight.bold)),
+                        Text('Live update', style: TextStyle(color: Color(0xFF10B981), fontSize: 11, fontWeight: FontWeight.bold)),
                       ],
                     ),
                     const SizedBox(height: 20),
@@ -84,10 +84,10 @@ class _TrackerScreenState extends State<TrackerScreen> {
                         margin: const EdgeInsets.only(right: 8),
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         decoration: BoxDecoration(
-                          color: isActive ? const Color(0xFF1E293B) : Colors.transparent,
+                          color: isActive ? Theme.of(context).dividerColor : Colors.transparent,
                           borderRadius: BorderRadius.circular(99),
                         ),
-                        child: Text(t['label']!, style: TextStyle(color: isActive ? Colors.white : Colors.white.withOpacity(0.5), fontSize: 13, fontWeight: FontWeight.bold)),
+                        child: Text(t['label']!, style: TextStyle(color: isActive ? Theme.of(context).colorScheme.onSurface : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5), fontSize: 13, fontWeight: FontWeight.bold)),
                       ),
                     );
                   }).toList(),
@@ -95,7 +95,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
               ),
               
               const SizedBox(height: 16),
-              const Divider(height: 1, color: Color(0xFF1E293B)),
+              Divider(height: 1, color: Theme.of(context).dividerColor),
               
               // Table
               Expanded(
@@ -103,9 +103,9 @@ class _TrackerScreenState extends State<TrackerScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Container(
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0F172A),
+                      color: Theme.of(context).cardColor,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFF1E293B), width: 1),
+                      border: Border.all(color: Theme.of(context).dividerColor, width: 1),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: SingleChildScrollView(
@@ -115,8 +115,8 @@ class _TrackerScreenState extends State<TrackerScreen> {
                         children: [
                           // Left Sticky Column
                           Container(
-                            decoration: const BoxDecoration(
-                              border: Border(right: BorderSide(color: Color(0xFF1E293B), width: 1)),
+                            decoration: BoxDecoration(
+                              border: Border(right: BorderSide(color: Theme.of(context).dividerColor, width: 1)),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -129,7 +129,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
                                   final t = e.value.data() as Map<String, dynamic>;
                                   final title = t['title'] as String? ?? '';
                                   return _buildDataRow(
-                                    e.key % 2 == 0 ? Colors.transparent : const Color(0xFF1E293B).withOpacity(0.3),
+                                    e.key % 2 == 0 ? Colors.transparent : Theme.of(context).dividerColor.withOpacity(0.3),
                                     [
                                       _DataCol('${e.key + 1}', 40, isMuted: true),
                                       _DataCol(title, 140, isBold: true),
@@ -164,7 +164,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
                                   ...visibleTasks.asMap().entries.map((e) {
                                     final t = e.value.data() as Map<String, dynamic>;
                                     return _buildDataRow(
-                                      e.key % 2 == 0 ? Colors.transparent : const Color(0xFF1E293B).withOpacity(0.3),
+                                      e.key % 2 == 0 ? Colors.transparent : Theme.of(context).dividerColor.withOpacity(0.3),
                                       [
                                         _DataColWidget(_buildType(t['type']), 100),
                                         _DataColWidget(_buildStatus(t['status']), 120),
@@ -205,16 +205,16 @@ class _TrackerScreenState extends State<TrackerScreen> {
   Widget _buildHeaderRow(List<_HeaderCol> cols) {
     return Container(
       height: 44,
-      decoration: const BoxDecoration(
-        color: Color(0xFF141C2F),
-        border: Border(bottom: BorderSide(color: Color(0xFF1E293B), width: 1)),
+      decoration: BoxDecoration(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor, width: 1)),
       ),
       child: Row(
         children: cols.map((c) => Container(
           width: c.width,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           alignment: Alignment.centerLeft,
-          child: Text(c.label, style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12, fontWeight: FontWeight.w700)),
+          child: Text(c.label, style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12, fontWeight: FontWeight.w700)),
         )).toList(),
       ),
     );
@@ -225,7 +225,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
       height: 52,
       decoration: BoxDecoration(
         color: bgColor,
-        border: const Border(bottom: BorderSide(color: Color(0xFF1E293B), width: 1)),
+        border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor, width: 1)),
       ),
       child: Row(children: cols),
     );
@@ -241,7 +241,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
-          color: isMuted ? Colors.white54 : (isCode ? const Color(0xFF38BDF8) : Colors.white),
+          color: isMuted ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54) : (isCode ? const Color(0xFF38BDF8) : Theme.of(context).colorScheme.onSurface),
           fontSize: 13,
           fontWeight: isBold ? FontWeight.w600 : FontWeight.normal,
           fontFamily: isCode ? 'monospace' : null,
@@ -265,7 +265,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
     if (type == 'bug') label = 'Bug';
     if (type == 'feature') label = 'Feature';
     if (type == 'improvement') label = 'Imp.';
-    return Text(label, style: const TextStyle(color: Colors.white, fontSize: 13));
+    return Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 13));
   }
 
   Widget _buildStatus(dynamic statusVal) {
@@ -302,7 +302,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
       children: [
         Container(
           width: 50, height: 6,
-          decoration: BoxDecoration(color: const Color(0xFF1E293B), borderRadius: BorderRadius.circular(99)),
+          decoration: BoxDecoration(color: Theme.of(context).dividerColor, borderRadius: BorderRadius.circular(99)),
           child: FractionallySizedBox(
             alignment: Alignment.centerLeft,
             widthFactor: (progress / 100).clamp(0.0, 1.0),
@@ -310,7 +310,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
           ),
         ),
         const SizedBox(width: 8),
-        Text('${progress.toInt()}%', style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11)),
+        Text('${progress.toInt()}%', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11)),
       ],
     );
   }
@@ -320,13 +320,13 @@ class _TrackerScreenState extends State<TrackerScreen> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(color: const Color(0xFF10B981).withOpacity(0.15), borderRadius: BorderRadius.circular(99)),
-        child: const Text('VERIFIED', style: TextStyle(color: Color(0xFF10B981), fontSize: 10, fontWeight: FontWeight.w800)),
+        child: Text('VERIFIED', style: TextStyle(color: Color(0xFF10B981), fontSize: 10, fontWeight: FontWeight.w800)),
       );
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(color: const Color(0xFF475569).withOpacity(0.15), borderRadius: BorderRadius.circular(99)),
-      child: const Text('UNLINKED', style: TextStyle(color: Color(0xFF475569), fontSize: 10, fontWeight: FontWeight.w800)),
+      child: Text('UNLINKED', style: TextStyle(color: Color(0xFF475569), fontSize: 10, fontWeight: FontWeight.w800)),
     );
   }
 

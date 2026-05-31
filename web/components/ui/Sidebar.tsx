@@ -246,8 +246,25 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
           )}
         </nav>
 
-        {/* Sidebar Footer (Settings) */}
-        <div style={{ padding: '10px 6px', borderTop: '1px solid var(--border-subtle)', flexShrink: 0, marginTop: 'auto' }}>
+        {/* Sidebar Footer (Settings & Download) */}
+        <div style={{ padding: '10px 6px', borderTop: '1px solid var(--border-subtle)', flexShrink: 0, marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {/* Download App Button */}
+          <a
+            href="/msdev.apk"
+            download
+            className="group"
+            style={{ position: 'relative', display: 'flex', alignItems: 'center', padding: '9px 12px', borderRadius: 10, textDecoration: 'none', color: 'var(--text-3)', transition: 'color 0.2s', zIndex: 1 }}
+          >
+            <div className="absolute inset-0 rounded-[10px] bg-[var(--bg-hover)] opacity-0 group-hover:opacity-100 transition-opacity z-[-1]" />
+            <span style={{ flexShrink: 0, transition: 'color 0.2s' }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+            </span>
+            <span className="nav-label" style={{ marginLeft: 12, fontSize: 14, fontWeight: 500, transition: 'all 0.2s' }}>Download App</span>
+          </a>
           <Link
             href="/settings"
             onClick={onClose}

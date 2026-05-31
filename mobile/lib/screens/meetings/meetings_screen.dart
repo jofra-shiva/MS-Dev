@@ -14,17 +14,17 @@ class MeetingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF070B14),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, size: 20, color: Colors.white),
+          icon: Icon(Icons.arrow_back_ios, size: 20, color: Theme.of(context).colorScheme.onSurface),
           onPressed: () => context.canPop() ? context.pop() : context.go('/projects/$projectId'),
         ),
-        title: Text('Meetings & Syncs', style: GoogleFonts.raleway(fontWeight: FontWeight.w800, color: Colors.white, fontSize: 18)),
+        title: Text('Meetings & Syncs', style: GoogleFonts.raleway(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface, fontSize: 18)),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -34,7 +34,7 @@ class MeetingsScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Track action items and tasks assigned during meetings.', style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 13)),
+                Text('Track action items and tasks assigned during meetings.', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5), fontSize: 13)),
                 const SizedBox(height: 20),
                 Row(
                   children: [
@@ -50,8 +50,8 @@ class MeetingsScreen extends StatelessWidget {
                           // Join room action
                           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Joining room...')));
                         },
-                        icon: const Icon(Icons.language, color: Colors.white, size: 16),
-                        label: const Text('Join Room', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                        icon: Icon(Icons.language, color: Theme.of(context).colorScheme.onSurface, size: 16),
+                        label: Text('Join Room', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.bold, fontSize: 13)),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -59,12 +59,12 @@ class MeetingsScreen extends StatelessWidget {
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 12),
-                          side: const BorderSide(color: Color(0xFF1E293B)),
+                          side: BorderSide(color: Theme.of(context).dividerColor),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         ),
                         onPressed: () => context.push('/projects/$projectId/meetings/create'),
-                        icon: const Icon(Icons.add, color: Colors.white, size: 16),
-                        label: const Text('Add Meeting', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                        icon: Icon(Icons.add, color: Theme.of(context).colorScheme.onSurface, size: 16),
+                        label: Text('Add Meeting', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.bold, fontSize: 13)),
                       ),
                     ),
                   ],
@@ -78,12 +78,12 @@ class MeetingsScreen extends StatelessWidget {
               stream: FirebaseFirestore.instance.collection('projects/$projectId/meetings').orderBy('createdAt', descending: true).snapshots(),
               builder: (context, snap) {
                 if (snap.connectionState == ConnectionState.waiting) {
-                  return const Center(child: MsDevLoader(color: Color(0xFF10B981)));
+                  return Center(child: MsDevLoader(color: Color(0xFF10B981)));
                 }
 
                 final docs = snap.data?.docs ?? [];
                 if (docs.isEmpty) {
-                  return Center(child: Text('No meetings found.', style: TextStyle(color: Colors.white.withOpacity(0.5))));
+                  return Center(child: Text('No meetings found.', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5))));
                 }
 
                 return ListView.builder(
@@ -120,9 +120,9 @@ class _MeetingCard extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.only(bottom: 20),
         decoration: BoxDecoration(
-          color: const Color(0xFF0F172A),
+          color: Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFF1E293B)),
+          border: Border.all(color: Theme.of(context).dividerColor),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -139,13 +139,13 @@ class _MeetingCard extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            Text(title, style: GoogleFonts.raleway(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white)),
+                            Text(title, style: GoogleFonts.raleway(fontSize: 18, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
                             const SizedBox(width: 12),
                             if (scheduledAt != null)
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(color: Colors.black.withOpacity(0.3), borderRadius: BorderRadius.circular(99)),
-                                child: Text(DateFormat('EEEE, MMM d, yyyy').format(scheduledAt), style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 11, fontWeight: FontWeight.w600)),
+                                decoration: BoxDecoration(color: Theme.of(context).shadowColor.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(99)),
+                                child: Text(DateFormat('EEEE, MMM d, yyyy').format(scheduledAt), style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6), fontSize: 11, fontWeight: FontWeight.w600)),
                               ),
                           ],
                         ),
@@ -154,8 +154,8 @@ class _MeetingCard extends StatelessWidget {
                           OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              side: const BorderSide(color: Color(0xFF1E293B)),
-                              backgroundColor: Colors.white.withOpacity(0.02),
+                              side: BorderSide(color: Theme.of(context).dividerColor),
+                              backgroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.02),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                               minimumSize: Size.zero,
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -169,19 +169,19 @@ class _MeetingCard extends StatelessWidget {
                                 if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open link')));
                               }
                             },
-                            icon: const Icon(Icons.language, color: Color(0xFF38BDF8), size: 14),
-                            label: const Text('Join Meeting / Live Link', style: TextStyle(color: Color(0xFF38BDF8), fontSize: 12, fontWeight: FontWeight.bold)),
+                            icon: Icon(Icons.language, color: Color(0xFF38BDF8), size: 14),
+                            label: Text('Join Meeting / Live Link', style: TextStyle(color: Color(0xFF38BDF8), fontSize: 12, fontWeight: FontWeight.bold)),
                           ),
                         ]
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right, color: Colors.white38),
+                  Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38)),
                 ],
               ),
             ),
           
-          const Divider(height: 1, color: Color(0xFF1E293B)),
+          Divider(height: 1, color: Theme.of(context).dividerColor),
           
           StreamBuilder<QuerySnapshot>(
             stream: FirebaseFirestore.instance.collection('projects/$projectId/tasks').where('meetingId', isEqualTo: doc.id).snapshots(),
@@ -193,10 +193,10 @@ class _MeetingCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('ACTION ITEMS (${tasks.length})', style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
+                    Text('ACTION ITEMS (${tasks.length})', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6), fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
                     const SizedBox(height: 12),
                     if (tasks.isEmpty)
-                      Text('No action items assigned.', style: TextStyle(color: Colors.white.withOpacity(0.3), fontSize: 12))
+                      Text('No action items assigned.', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3), fontSize: 12))
                     else
                       ...tasks.map((t) => _ActionItemTile(taskDoc: t)),
                   ],
@@ -234,16 +234,16 @@ class _ActionItemTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF0B1120),
+        color: Theme.of(context).scaffoldBackgroundColor,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFF1E293B)),
+        border: Border.all(color: Theme.of(context).dividerColor),
       ),
       child: Row(
         children: [
           Expanded(
             child: Row(
               children: [
-                Expanded(child: Text(title, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                Expanded(child: Text(title, style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 13, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis)),
               ],
             ),
           ),
@@ -254,8 +254,8 @@ class _ActionItemTile extends StatelessWidget {
           ] else if (assigneeName.isNotEmpty) ...[
             Container(
               width: 20, height: 20,
-              decoration: const BoxDecoration(color: Color(0xFF1E293B), shape: BoxShape.circle),
-              child: Center(child: Text(assigneeName[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold))),
+              decoration: BoxDecoration(color: Theme.of(context).dividerColor, shape: BoxShape.circle),
+              child: Center(child: Text(assigneeName[0].toUpperCase(), style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 9, fontWeight: FontWeight.bold))),
             ),
             const SizedBox(width: 8),
           ],
@@ -269,8 +269,8 @@ class _ActionItemTile extends StatelessWidget {
           
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(color: const Color(0xFF1E293B).withOpacity(0.5), borderRadius: BorderRadius.circular(99)),
-            child: Text(status.toUpperCase(), style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10, fontWeight: FontWeight.bold)),
+            decoration: BoxDecoration(color: Theme.of(context).dividerColor.withOpacity(0.5), borderRadius: BorderRadius.circular(99)),
+            child: Text(status.toUpperCase(), style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6), fontSize: 10, fontWeight: FontWeight.bold)),
           ),
         ],
       ),

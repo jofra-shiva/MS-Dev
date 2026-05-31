@@ -49,12 +49,12 @@ class _KanbanScreenState extends State<KanbanScreen> {
         centerTitle: false,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, size: 20, color: Colors.white), 
+          icon: Icon(Icons.arrow_back_ios, size: 20, color: Theme.of(context).colorScheme.onSurface), 
           onPressed: () => context.canPop() ? context.pop() : context.go('/projects/${widget.projectId}'),
         ),
         title: Row(
           children: [
-            Text('A to Z', style: GoogleFonts.raleway(fontWeight: FontWeight.w800, color: Colors.white, fontSize: 18)),
+            Text('A to Z', style: GoogleFonts.raleway(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface, fontSize: 18)),
             const SizedBox(width: 12),
             Expanded(
               child: StreamBuilder<QuerySnapshot>(
@@ -64,17 +64,17 @@ class _KanbanScreenState extends State<KanbanScreen> {
                   return Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0F172A),
+                      color: Theme.of(context).cardColor,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.white.withOpacity(0.8), width: 1.5),
+                      border: Border.all(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8), width: 1.5),
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
                         value: _selectedMeetingId,
                         isExpanded: true,
-                        dropdownColor: const Color(0xFF1E293B),
-                        icon: const Icon(Icons.arrow_drop_down, color: Colors.white70),
-                        style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+                        dropdownColor: Theme.of(context).dividerColor,
+                        icon: Icon(Icons.arrow_drop_down, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7)),
+                        style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 14, fontWeight: FontWeight.w600),
                         items: [
                           const DropdownMenuItem(value: 'all', child: Text('All Meetings')),
                           ...meetings.map((m) {
@@ -98,7 +98,7 @@ class _KanbanScreenState extends State<KanbanScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add_circle, color: Color(0xFF10B981)),
+            icon: Icon(Icons.add_circle, color: Color(0xFF10B981)),
             onPressed: () => _showCreateTaskBottomSheet(context),
           ),
         ],
@@ -119,7 +119,7 @@ class _KanbanScreenState extends State<KanbanScreen> {
                 width: 260,
                 margin: const EdgeInsets.only(right: 12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0D1117),
+                  color: Theme.of(context).cardColor,
                   borderRadius: BorderRadius.circular(12),
                   border: Border(top: BorderSide(color: Color(col['color'] as int), width: 3)),
                 ),
@@ -127,9 +127,9 @@ class _KanbanScreenState extends State<KanbanScreen> {
                   Padding(
                     padding: const EdgeInsets.all(14),
                     child: Row(children: [
-                      Text(col['emoji'] as String, style: const TextStyle(fontSize: 16)),
+                      Text(col['emoji'] as String, style: TextStyle(fontSize: 16)),
                       const SizedBox(width: 8),
-                      Text(col['label'] as String, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: Colors.white)),
+                      Text(col['label'] as String, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: Theme.of(context).colorScheme.onSurface)),
                       const Spacer(),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -138,7 +138,7 @@ class _KanbanScreenState extends State<KanbanScreen> {
                       ),
                     ]),
                   ),
-                  const Divider(height: 1, color: Color(0xFF1E2D47)),
+                  Divider(height: 1, color: Theme.of(context).dividerColor),
                   Expanded(
                     child: DragTarget<Map<String, dynamic>>(
                       onAcceptWithDetails: (details) {
@@ -149,9 +149,9 @@ class _KanbanScreenState extends State<KanbanScreen> {
                       },
                       builder: (context, candidateData, rejectedData) {
                         return Container(
-                          color: candidateData.isNotEmpty ? Colors.white.withOpacity(0.02) : Colors.transparent,
+                          color: candidateData.isNotEmpty ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.02) : Colors.transparent,
                           child: colTasks.isEmpty
-                            ? Center(child: Text('No tasks', style: TextStyle(color: Colors.white.withOpacity(0.2), fontSize: 12)))
+                            ? Center(child: Text('No tasks', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.2), fontSize: 12)))
                             : ListView.builder(
                               padding: const EdgeInsets.only(top: 10, left: 10, right: 10, bottom: 100),
                               itemCount: colTasks.length,
@@ -205,10 +205,10 @@ class _KanbanScreenState extends State<KanbanScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF121827),
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.white.withOpacity(0.05)),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 4, offset: const Offset(0, 2))],
+        border: Border.all(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05)),
+        boxShadow: [BoxShadow(color: Theme.of(context).shadowColor.withValues(alpha: 0.2), blurRadius: 4, offset: const Offset(0, 2))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -219,24 +219,24 @@ class _KanbanScreenState extends State<KanbanScreen> {
             children: [
               Row(
                 children: [
-                  Text(typeText, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+                  Text(typeText, style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 12, fontWeight: FontWeight.w600)),
                   const SizedBox(width: 6),
                   Container(width: 6, height: 6, decoration: BoxDecoration(color: pc, shape: BoxShape.circle)),
                   const SizedBox(width: 4),
-                  Text((t['priority'] ?? 'low').toUpperCase(), style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
+                  Text((t['priority'] ?? 'low').toUpperCase(), style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5), fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
                 ],
               ),
               if (t['module'] != null && t['module'].toString().isNotEmpty)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(99)),
-                  child: Text(t['module'], style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 9)),
+                  decoration: BoxDecoration(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(99)),
+                  child: Text(t['module'], style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5), fontSize: 9)),
                 ),
             ],
           ),
           const SizedBox(height: 10),
 
-          Text(t['title'] ?? '', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: Colors.white, height: 1.3), maxLines: 2, overflow: TextOverflow.ellipsis),
+          Text(t['title'] ?? '', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: Theme.of(context).colorScheme.onSurface, height: 1.3), maxLines: 2, overflow: TextOverflow.ellipsis),
           const SizedBox(height: 12),
 
           Row(
@@ -246,10 +246,10 @@ class _KanbanScreenState extends State<KanbanScreen> {
                 children: [
                   CircleAvatar(
                     radius: 10,
-                    backgroundColor: Colors.white.withOpacity(0.1),
+                    backgroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.1),
                     backgroundImage: t['assigneePhoto'] != null && t['assigneePhoto'].toString().startsWith('http') ? NetworkImage(t['assigneePhoto']) : null,
                     child: t['assigneePhoto'] == null || !t['assigneePhoto'].toString().startsWith('http') 
-                        ? Text((t['assigneeName'] ?? 'U').toString().substring(0, 1).toUpperCase(), style: const TextStyle(fontSize: 8, color: Colors.white, fontWeight: FontWeight.w700))
+                        ? Text((t['assigneeName'] ?? 'U').toString().substring(0, 1).toUpperCase(), style: TextStyle(fontSize: 8, color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w700))
                         : null,
                   ),
                   if (t['tags'] != null && (t['tags'] as List).isNotEmpty) ...[
@@ -257,16 +257,16 @@ class _KanbanScreenState extends State<KanbanScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(color: const Color(0xFF6366F1).withOpacity(0.1), borderRadius: BorderRadius.circular(99)),
-                      child: Text('#${t['tags'][0]}', style: const TextStyle(color: Color(0xFF6366F1), fontSize: 9)),
+                      child: Text('#${t['tags'][0]}', style: TextStyle(color: Color(0xFF6366F1), fontSize: 9)),
                     ),
                   ],
                 ],
               ),
               Row(
                 children: [
-                  if (t['meetingId'] != null) const Padding(padding: EdgeInsets.only(left: 6), child: Text('📅', style: TextStyle(fontSize: 10))),
-                  if (hasCommit) const Padding(padding: EdgeInsets.only(left: 6), child: Text('⚡', style: TextStyle(color: Color(0xFF10B981), fontSize: 10))),
-                  if (dueDate != null) Padding(padding: const EdgeInsets.only(left: 6), child: Icon(Icons.calendar_month, size: 12, color: isOverdue ? Colors.red : Colors.white.withOpacity(0.5))),
+                  if (t['meetingId'] != null) Padding(padding: EdgeInsets.only(left: 6), child: Text('📅', style: TextStyle(fontSize: 10))),
+                  if (hasCommit) Padding(padding: EdgeInsets.only(left: 6), child: Text('⚡', style: TextStyle(color: Color(0xFF10B981), fontSize: 10))),
+                  if (dueDate != null) Padding(padding: const EdgeInsets.only(left: 6), child: Icon(Icons.calendar_month, size: 12, color: isOverdue ? Colors.red : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5))),
                 ],
               ),
             ],
@@ -275,34 +275,34 @@ class _KanbanScreenState extends State<KanbanScreen> {
           if ((t['progress'] ?? 0) > 0) ...[
             const SizedBox(height: 12),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text('Progress', style: TextStyle(fontSize: 9, color: Colors.white.withOpacity(0.4))),
-              Text('${t['progress']}%', style: TextStyle(fontSize: 9, color: Colors.white.withOpacity(0.4))),
+              Text('Progress', style: TextStyle(fontSize: 9, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4))),
+              Text('${t['progress']}%', style: TextStyle(fontSize: 9, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4))),
             ]),
             const SizedBox(height: 4),
             ClipRRect(
               borderRadius: BorderRadius.circular(99),
-              child: LinearProgressIndicator(value: ((t['progress'] ?? 0) as num) / 100, minHeight: 3, backgroundColor: Colors.white.withOpacity(0.08), valueColor: const AlwaysStoppedAnimation(Color(0xFF6366F1))),
+              child: LinearProgressIndicator(value: ((t['progress'] ?? 0) as num) / 100, minHeight: 3, backgroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08), valueColor: AlwaysStoppedAnimation(Color(0xFF6366F1))),
             ),
           ],
 
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.only(top: 10),
-            decoration: BoxDecoration(border: Border(top: BorderSide(color: Colors.white.withOpacity(0.05), style: BorderStyle.solid))),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05), style: BorderStyle.solid))),
             child: Column(
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('COMPLETED BY', style: TextStyle(fontSize: 9, color: Colors.white.withOpacity(0.4), fontWeight: FontWeight.w600, letterSpacing: 0.5)),
-                    Text(isComplete ? completedBy : 'Not complete', style: TextStyle(fontSize: 10, color: Colors.white.withOpacity(0.9), fontWeight: FontWeight.w700)),
+                    Text('COMPLETED BY', style: TextStyle(fontSize: 9, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4), fontWeight: FontWeight.w600, letterSpacing: 0.5)),
+                    Text(isComplete ? completedBy : 'Not complete', style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.9), fontWeight: FontWeight.w700)),
                   ],
                 ),
                 const SizedBox(height: 6),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('GITHUB', style: TextStyle(fontSize: 9, color: Colors.white.withOpacity(0.4), fontWeight: FontWeight.w600, letterSpacing: 0.5)),
+                    Text('GITHUB', style: TextStyle(fontSize: 9, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4), fontWeight: FontWeight.w600, letterSpacing: 0.5)),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(color: ghColor.withOpacity(0.1), borderRadius: BorderRadius.circular(99)),
@@ -318,22 +318,22 @@ class _KanbanScreenState extends State<KanbanScreen> {
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.only(top: 10),
-              decoration: BoxDecoration(border: Border(top: BorderSide(color: Colors.white.withOpacity(0.05), style: BorderStyle.solid))),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05), style: BorderStyle.solid))),
               child: Row(
                 children: [
-                  Text('Updated by:', style: TextStyle(fontSize: 9, fontStyle: FontStyle.italic, color: Colors.white.withOpacity(0.4))),
+                  Text('Updated by:', style: TextStyle(fontSize: 9, fontStyle: FontStyle.italic, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4))),
                   const SizedBox(width: 6),
                   CircleAvatar(
                     radius: 7,
-                    backgroundColor: Colors.white.withOpacity(0.1),
+                    backgroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.1),
                     backgroundImage: lastMovedBy['photo'] != null && lastMovedBy['photo'].toString().startsWith('http') ? NetworkImage(lastMovedBy['photo']) : null,
                     child: lastMovedBy['photo'] == null || !lastMovedBy['photo'].toString().startsWith('http') 
-                        ? Text((lastMovedBy['name'] ?? 'U').toString().substring(0, 1).toUpperCase(), style: const TextStyle(fontSize: 6, color: Colors.white))
+                        ? Text((lastMovedBy['name'] ?? 'U').toString().substring(0, 1).toUpperCase(), style: TextStyle(fontSize: 6, color: Theme.of(context).colorScheme.onSurface))
                         : null,
                   ),
                   const SizedBox(width: 4),
-                  Text(lastMovedBy['name'] ?? 'Unknown', style: TextStyle(fontSize: 10, color: Colors.white.withOpacity(0.8), fontWeight: FontWeight.w500)),
-                  if (lastMovedBy['date'] != null) Text(' · ${formatCardDate(lastMovedBy['date'])}', style: TextStyle(fontSize: 9, color: Colors.white.withOpacity(0.4))),
+                  Text(lastMovedBy['name'] ?? 'Unknown', style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8), fontWeight: FontWeight.w500)),
+                  if (lastMovedBy['date'] != null) Text(' · ${formatCardDate(lastMovedBy['date'])}', style: TextStyle(fontSize: 9, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4))),
                 ],
               ),
             ),
@@ -343,12 +343,12 @@ class _KanbanScreenState extends State<KanbanScreen> {
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.only(top: 8),
-              decoration: BoxDecoration(border: Border(top: BorderSide(color: Colors.white.withOpacity(0.05), style: BorderStyle.solid))),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05), style: BorderStyle.solid))),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Completed', style: TextStyle(fontSize: 9, color: Colors.white.withOpacity(0.4))),
-                  Text('${t['completedBy']?['name'] ?? '—'}${completedAt != null ? ' · ${formatCardDate(completedAt)}' : ''}', style: TextStyle(fontSize: 9, color: Colors.white.withOpacity(0.8))),
+                  Text('Completed', style: TextStyle(fontSize: 9, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4))),
+                  Text('${t['completedBy']?['name'] ?? '—'}${completedAt != null ? ' · ${formatCardDate(completedAt)}' : ''}', style: TextStyle(fontSize: 9, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8))),
                 ],
               ),
             ),

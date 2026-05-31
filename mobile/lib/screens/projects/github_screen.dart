@@ -20,22 +20,22 @@ class GithubScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF070B14),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
         titleSpacing: 0,
-        title: Text('GitHub', style: GoogleFonts.raleway(fontWeight: FontWeight.w800, color: Colors.white, fontSize: 18)),
+        title: Text('GitHub', style: GoogleFonts.raleway(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface, fontSize: 18)),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, size: 20, color: Colors.white), 
+          icon: Icon(Icons.arrow_back_ios, size: 20, color: Theme.of(context).colorScheme.onSurface), 
           onPressed: () => context.pop(),
         ),
       ),
       body: StreamBuilder<DocumentSnapshot>(
         stream: FirebaseFirestore.instance.doc('projects/$projectId').snapshots(),
         builder: (context, snap) {
-          if (!snap.hasData) return const Center(child: MsDevLoader(color: Color(0xFF10B981)));
+          if (!snap.hasData) return Center(child: MsDevLoader(color: Color(0xFF10B981)));
           final p = snap.data!.data() as Map<String, dynamic>? ?? {};
           final github = p['github'] as Map<String, dynamic>?;
 
@@ -46,20 +46,20 @@ class GithubScreen extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.code, size: 80, color: Colors.white24),
+                    Icon(Icons.code, size: 80, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.24)),
                     const SizedBox(height: 32),
-                    Text('Connect GitHub', style: GoogleFonts.raleway(fontSize: 22, color: Colors.white, fontWeight: FontWeight.bold)),
+                    Text('Connect GitHub', style: GoogleFonts.raleway(fontSize: 22, color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 16),
-                    const Text(
+                    Text(
                       'To link a repository and track live commits, please use the Web version of our application.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white54, fontSize: 14, height: 1.5),
+                      style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54), fontSize: 14, height: 1.5),
                     ),
                     const SizedBox(height: 24),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                       decoration: BoxDecoration(color: const Color(0xFF10B981).withOpacity(0.1), borderRadius: BorderRadius.circular(99)),
-                      child: const Text('Better experience on Web 🚀', style: TextStyle(color: Color(0xFF10B981), fontWeight: FontWeight.bold, fontSize: 12)),
+                      child: Text('Better experience on Web 🚀', style: TextStyle(color: Color(0xFF10B981), fontWeight: FontWeight.bold, fontSize: 12)),
                     )
                   ],
                 ),
@@ -74,32 +74,32 @@ class GithubScreen extends StatelessWidget {
               children: [
                 Container(
                   padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(color: const Color(0xFF0D1117), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white10)),
+                  decoration: BoxDecoration(color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(16), border: Border.all(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.10))),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.check_circle, color: Color(0xFF10B981), size: 20),
+                          Icon(Icons.check_circle, color: Color(0xFF10B981), size: 20),
                           const SizedBox(width: 8),
-                          Expanded(child: Text('Connected to ${github['repoOwner']}/${github['repoName']}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                          Expanded(child: Text('Connected to ${github['repoOwner']}/${github['repoName']}', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis)),
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Text('Syncing commits and pull requests automatically.', style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 12)),
+                      Text('Syncing commits and pull requests automatically.', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5), fontSize: 12)),
                     ],
                   ),
                 ),
                 const SizedBox(height: 32),
-                Text('Recent Commits', style: GoogleFonts.raleway(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                Text('Recent Commits', style: GoogleFonts.raleway(fontSize: 16, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface)),
                 const SizedBox(height: 16),
                 Expanded(
                   child: StreamBuilder<QuerySnapshot>(
                     stream: FirebaseFirestore.instance.collection('projects/$projectId/commits').orderBy('date', descending: true).limit(50).snapshots(),
                     builder: (context, commitSnap) {
-                      if (!commitSnap.hasData) return const Center(child: MsDevLoader(color: Color(0xFF10B981)));
+                      if (!commitSnap.hasData) return Center(child: MsDevLoader(color: Color(0xFF10B981)));
                       final docs = commitSnap.data!.docs;
-                      if (docs.isEmpty) return const Center(child: Text('No commits found yet.', style: TextStyle(color: Colors.white54)));
+                      if (docs.isEmpty) return Center(child: Text('No commits found yet.', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54))));
 
                       return ListView.builder(
                         itemCount: docs.length,
@@ -112,17 +112,17 @@ class GithubScreen extends StatelessWidget {
                           return Container(
                             margin: const EdgeInsets.only(bottom: 12),
                             padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(color: const Color(0xFF0D1117), borderRadius: BorderRadius.circular(12)),
+                            decoration: BoxDecoration(color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(12)),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(msg.split('\n').first, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                Text(msg.split('\n').first, style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w600, fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
                                 const SizedBox(height: 8),
                                 Row(
                                   children: [
-                                    Text(sha, style: const TextStyle(color: Color(0xFF38BDF8), fontFamily: 'monospace', fontSize: 12)),
+                                    Text(sha, style: TextStyle(color: Color(0xFF38BDF8), fontFamily: 'monospace', fontSize: 12)),
                                     const Spacer(),
-                                    Text(_timeAgo(date), style: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 11)),
+                                    Text(_timeAgo(date), style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4), fontSize: 11)),
                                   ],
                                 ),
                               ],

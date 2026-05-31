@@ -27,9 +27,7 @@ const _kPink   = Color(0xFFEC4899);
 const _kBlue   = Color(0xFF3B82F6);
 const _kRed    = Color(0xFFEF4444);
 
-const _kBgCard     = Color(0xFF0D1117);
-const _kBgElevated = Color(0xFF111827);
-const _kBorder     = Color(0x0DFFFFFF);
+// Constants resolved dynamically via getters in _DashboardScreenState
 
 
 class DashboardScreen extends ConsumerStatefulWidget {
@@ -43,16 +41,40 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   User? get _user => FirebaseAuth.instance.currentUser;
   final _db   = FirebaseFirestore.instance;
 
+  Color get _kBgCard => Theme.of(context).cardColor;
+  Color get _kBgElevated => Theme.of(context).brightness == Brightness.dark
+      ? const Color(0xFF111827)
+      : const Color(0xFFF1F5F9);
+  Color get _kBorder => Theme.of(context).brightness == Brightness.dark
+      ? const Color(0x0DFFFFFF)
+      : const Color(0x1F000000);
+
+  Color get _textPrimary => Theme.of(context).textTheme.bodyLarge?.color ?? Colors.white;
+  Color get _textSecondary => (Theme.of(context).textTheme.bodyLarge?.color ?? Colors.white).withValues(alpha: 0.5);
+
   String? _githubUsername;
   List<Map<String, dynamic>> _projects = [];
   final Map<String, List<Map<String, dynamic>>> _taskMap = {};
   bool _loading = true;
+  int? _selectedProductivityDayIdx;
   StreamSubscription? _githubSub;
+  StreamSubscription? _authSub;
+  StreamSubscription? _projectSub;
+  final Map<String, StreamSubscription> _taskSubs = {};
 
   @override
   void initState() {
     super.initState();
-    FirebaseAuth.instance.authStateChanges().listen((user) {
+    
+    // 1. Immediately try to load data if user is already authenticated
+    final currentUser = FirebaseAuth.instance.currentUser;
+    if (currentUser != null) {
+      _loadGithub(currentUser.uid);
+      _listenProjects(currentUser.email ?? '', currentUser.uid);
+    }
+
+    // 2. Listen to subsequent authentication changes
+    _authSub = FirebaseAuth.instance.authStateChanges().listen((user) {
       if (user != null && mounted) {
         if (_loading) {
           _loadGithub(user.uid);
@@ -63,6 +85,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   void _loadGithub(String uid) {
+    _githubSub?.cancel();
     _githubSub = _db.doc('users/$uid').snapshots().listen((doc) {
       if (doc.exists && doc.data() != null) {
         if (mounted) setState(() => _githubUsername = doc.data()?['githubUsername']);
@@ -71,6 +94,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   void _listenProjects(String email, String uid) {
+    _projectSub?.cancel();
+    
     final isSuperAdmin = email == 'shivaprakash3115@gmail.com';
 
     final query = isSuperAdmin
@@ -79,7 +104,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               .where('members.$uid.role', whereIn: ['admin', 'member', 'viewer'])
               .snapshots();
 
-    query.listen((snap) {
+    _projectSub = query.listen((snap) {
       if (!mounted) return;
       final projects = snap.docs.map((d) => {'id': d.id, ...d.data()}).toList();
       setState(() { _projects = projects; _loading = false; });
@@ -91,20 +116,40 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   void _listenTasks(List<Map<String, dynamic>> projects) {
+    // Cancel listeners for any projects that are no longer in the active list
+    final projectIds = projects.map((p) => p['id'] as String).toSet();
+    final toRemove = _taskSubs.keys.where((id) => !projectIds.contains(id)).toList();
+    for (final id in toRemove) {
+      _taskSubs[id]?.cancel();
+      _taskSubs.remove(id);
+      _taskMap.remove(id);
+    }
+
+    // Listen to tasks for active projects
     for (final p in projects) {
-      _db.collection('projects/${p['id']}/tasks').snapshots().listen((snap) {
-        if (!mounted) return;
-        final tasks = snap.docs.map((d) => {'id': d.id, ...d.data()}).toList();
-        setState(() => _taskMap[p['id']] = tasks);
-      }, onError: (error) {
-        print('Firebase Tasks Listen Error for project ${p['id']}: $error');
-      });
+      final pid = p['id'] as String;
+      if (!_taskSubs.containsKey(pid)) {
+        final sub = _db.collection('projects/$pid/tasks').snapshots().listen((snap) {
+          if (!mounted) return;
+          final tasks = snap.docs.map((d) => {'id': d.id, ...d.data()}).toList();
+          setState(() => _taskMap[pid] = tasks);
+        }, onError: (error) {
+          print('Firebase Tasks Listen Error for project $pid: $error');
+        });
+        _taskSubs[pid] = sub;
+      }
     }
   }
 
   @override
   void dispose() {
     _githubSub?.cancel();
+    _authSub?.cancel();
+    _projectSub?.cancel();
+    for (final sub in _taskSubs.values) {
+      sub.cancel();
+    }
+    _taskSubs.clear();
     super.dispose();
   }
 
@@ -123,21 +168,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final name = _user?.displayName?.split(' ').first ?? 'Developer';
     final allTasks = _allTasks;
     final activeProjects = _projects.where((p) => p['status'] == 'active').toList()
-      ..sort((a, b) {
-        DateTime parseDate(dynamic d) {
-          if (d == null) return DateTime(0);
-          if (d is Timestamp) return d.toDate();
-          if (d is String) return DateTime.tryParse(d) ?? DateTime(0);
-          try { return (d as dynamic).toDate() as DateTime; } catch (_) { return DateTime(0); }
-        }
-        return parseDate(b['updatedAt']).compareTo(parseDate(a['updatedAt']));
-      });
+      ..sort((a, b) => _parseDate(b['updatedAt']).compareTo(_parseDate(a['updatedAt'])));
     final completedTasks = allTasks.where((t) => ['completed', 'deployed'].contains(t['status'])).toList();
     final githubPushed = allTasks.where((t) => t['status'] == 'github_pushed').toList();
     final pendingActive = allTasks.where((t) => t['status'] != 'completed' && t['status'] != 'deployed').toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFF070B14),
       body: _loading
           ? _buildDashboardShimmer()
           : RefreshIndicator(
@@ -233,24 +269,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('$_greeting, $name 👋',
-                    style: GoogleFonts.raleway(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3)),
+                    style: GoogleFonts.raleway(fontSize: 18, fontWeight: FontWeight.w800, color: _textPrimary, letterSpacing: -0.3)),
                 const SizedBox(height: 4),
                 Text('$pendingCount active tasks across $activeCount projects',
-                    style: TextStyle(color: Colors.white.withValues(alpha: 0.45), fontSize: 13)),
+                    style: TextStyle(color: _textSecondary, fontSize: 13)),
               ],
-            ),
-          ),
-          // New Project button
-          GestureDetector(
-            onTap: () => context.push('/create-project'),
-            child: Container(
-              width: 36, height: 36,
-              decoration: BoxDecoration(
-                color: _kCyan.withValues(alpha: 0.15),
-                shape: BoxShape.circle,
-                border: Border.all(color: _kCyan.withValues(alpha: 0.3)),
-              ),
-              child: const Icon(Icons.add_rounded, color: _kCyan, size: 20),
             ),
           ),
         ],
@@ -326,9 +349,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('$value', style: GoogleFonts.raleway(fontSize: 24, fontWeight: FontWeight.w800, color: Colors.white, height: 1)),
+                  Text('$value', style: GoogleFonts.raleway(fontSize: 24, fontWeight: FontWeight.w800, color: _textPrimary, height: 1)),
                   const SizedBox(height: 3),
-                  Text(label, style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.45), fontWeight: FontWeight.w600)),
+                  Text(label, style: TextStyle(fontSize: 11, color: _textSecondary, fontWeight: FontWeight.w600)),
                 ],
               ),
             ],
@@ -351,13 +374,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         children: [
           Row(
             children: [
-              Text('Activity Map', style: GoogleFonts.raleway(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
+              Text('Activity Map', style: GoogleFonts.raleway(fontSize: 15, fontWeight: FontWeight.w700, color: _textPrimary)),
               if (_githubUsername != null) ...[
                 const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(99)),
-                  child: Text('@$_githubUsername', style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 11)),
+                  child: Text('@$_githubUsername', style: TextStyle(color: _textSecondary, fontSize: 11)),
                 ),
               ],
             ],
@@ -381,7 +404,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         height: 90,
                         fit: BoxFit.fitHeight,
                         colorFilter: const ColorFilter.mode(Colors.white, BlendMode.modulate),
-                        placeholderBuilder: (_) => _buildFakeActivityGrid(),
+                        placeholderBuilder: (_) => _buildFakeActivityGrid(width: 600),
                       ),
                     ),
                     Positioned(
@@ -449,14 +472,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     ).animate().fadeIn(delay: 200.ms);
   }
 
-  Widget _buildFakeActivityGrid() {
+  Widget _buildFakeActivityGrid({double? width}) {
     final seed = DateTime.now().millisecondsSinceEpoch;
     return Opacity(
       opacity: 0.3,
       child: Container(
-        height: 72, width: double.infinity,
+        height: 72, width: width ?? double.infinity,
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: _kBgCard),
         child: GridView.builder(
+          shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           padding: const EdgeInsets.all(4),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -476,7 +500,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Widget _buildSectionHeader(String title, {VoidCallback? onTap, bool showDue = false}) {
     return Row(
       children: [
-        Text(title, style: GoogleFonts.raleway(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+        Text(title, style: GoogleFonts.raleway(fontSize: 16, fontWeight: FontWeight.w800, color: _textPrimary)),
         if (showDue) ...[
           const SizedBox(width: 8),
           Container(
@@ -552,28 +576,28 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Expanded(child: Text(p['name'] ?? '', style: GoogleFonts.raleway(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                            Expanded(child: Text(p['name'] ?? '', style: GoogleFonts.raleway(fontSize: 15, fontWeight: FontWeight.w700, color: _textPrimary), maxLines: 1, overflow: TextOverflow.ellipsis)),
                           ],
                         ),
                         const SizedBox(height: 6),
                         Text(p['description'] ?? 'No description available for this project.',
-                            style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.4), height: 1.4),
+                            style: TextStyle(fontSize: 12, color: _textSecondary, height: 1.4),
                             maxLines: 2, overflow: TextOverflow.ellipsis),
                         const Spacer(),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Row(children: [
-                              Icon(Icons.task_alt_rounded, size: 12, color: Colors.white.withValues(alpha: 0.4)),
+                              Icon(Icons.task_alt_rounded, size: 12, color: _textSecondary),
                               const SizedBox(width: 4),
-                              Text('${tasks.length} tasks', style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.4))),
+                              Text('${tasks.length} tasks', style: TextStyle(fontSize: 11, color: _textSecondary)),
                               const SizedBox(width: 12),
-                              Icon(Icons.people_outline_rounded, size: 12, color: Colors.white.withValues(alpha: 0.4)),
+                              Icon(Icons.people_outline_rounded, size: 12, color: _textSecondary),
                               const SizedBox(width: 4),
-                              Text('${members.length} team', style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.4))),
+                              Text('${members.length} team', style: TextStyle(fontSize: 11, color: _textSecondary)),
                             ]),
                             Text('${(progress * 100).round()}%',
-                                style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.w700)),
+                                style: TextStyle(fontSize: 11, color: _textPrimary, fontWeight: FontWeight.w700)),
                           ],
                         ),
                         const SizedBox(height: 8),
@@ -628,10 +652,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(t['title'] ?? 'Untitled', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white),
+                  child: Text(t['title'] ?? 'Untitled', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _textPrimary),
                       maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
-                Icon(Icons.arrow_forward_ios_rounded, size: 12, color: Colors.white.withValues(alpha: 0.3)),
+                Icon(Icons.arrow_forward_ios_rounded, size: 12, color: _textSecondary),
               ],
             ),
           ),
@@ -645,23 +669,31 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final todayIdx = DateTime.now().weekday - 1; // 0=Mon
     
     // Calculate authentic productivity data from tasks
-    final List<double> heights = List.filled(7, 10.0);
+    final List<double> heights = List.filled(7, 4.0);
+    final List<int> countOfTasks = List.filled(7, 0);
     final now = DateTime.now();
+    final startOfWeek = DateTime(now.year, now.month, now.day).subtract(Duration(days: now.weekday - 1));
+    final endOfWeek = startOfWeek.add(const Duration(days: 7));
+
     for (final t in _allTasks) {
       if (t['status'] == 'completed' || t['status'] == 'deployed') {
         final rawAt = t['completedAt'] ?? t['updatedAt'];
         if (rawAt != null) {
-          final dt = (rawAt as dynamic).toDate() as DateTime;
-          if (now.difference(dt).inDays < 7) {
+          final dt = _parseDate(rawAt);
+          if (dt.isAfter(startOfWeek.subtract(const Duration(microseconds: 1))) && dt.isBefore(endOfWeek)) {
             final idx = dt.weekday - 1;
-            heights[idx] += 20.0; // Boost bar height for every completed task
+            if (idx >= 0 && idx < 7) {
+              heights[idx] += 25.0; // Boost bar height for every completed task
+              countOfTasks[idx]++;
+            }
           }
         }
       }
     }
+    
     // Cap max bar height visually at 100
-    for (int i=0; i<7; i++) {
-       if (heights[i] > 100.0) heights[i] = 100.0;
+    for (int i = 0; i < 7; i++) {
+      if (heights[i] > 100.0) heights[i] = 100.0;
     }
 
     return Container(
@@ -672,39 +704,81 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Weekly Productivity', style: GoogleFonts.raleway(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
+          Text('Weekly Productivity', style: GoogleFonts.raleway(fontSize: 15, fontWeight: FontWeight.w700, color: _textPrimary)),
           const SizedBox(height: 20),
           SizedBox(
-            height: 110,
+            height: 140, // Increased to support tooltips
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: days.asMap().entries.map((e) {
                 final i = e.key;
                 final isToday = i == todayIdx;
+                final taskCount = countOfTasks[i];
+                final isSelected = _selectedProductivityDayIdx == i;
+                
                 return Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Flexible(
-                          child: FractionallySizedBox(
-                            alignment: Alignment.bottomCenter,
-                            heightFactor: heights[i] / 100,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: isToday ? _kCyan : Colors.white.withValues(alpha: 0.1),
-                                borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
-                                boxShadow: isToday ? [BoxShadow(color: _kCyan.withValues(alpha: 0.4), blurRadius: 8)] : [],
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      setState(() {
+                        _selectedProductivityDayIdx = isSelected ? null : i;
+                      });
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Stack(
+                        alignment: Alignment.bottomCenter,
+                        clipBehavior: Clip.none,
+                        children: [
+                          Column(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Container(
+                                height: heights[i],
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? _kCyan
+                                      : (isToday ? _kCyan.withValues(alpha: 0.75) : _textSecondary.withValues(alpha: 0.2)),
+                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                                  boxShadow: (isToday || isSelected)
+                                      ? [BoxShadow(color: _kCyan.withValues(alpha: 0.4), blurRadius: 8)]
+                                      : [],
+                                ),
                               ),
-                            ),
+                              const SizedBox(height: 8),
+                              Text(days[i],
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600,
+                                      color: (isToday || isSelected) ? _textPrimary : _textSecondary)),
+                            ],
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(days[i],
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600,
-                                color: isToday ? Colors.white : Colors.white.withValues(alpha: 0.35))),
-                      ],
+                          if (isSelected)
+                            Positioned(
+                              bottom: heights[i] + 28, // Float above the bar
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: _kCyan,
+                                  borderRadius: BorderRadius.circular(6),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.3),
+                                      blurRadius: 6,
+                                      offset: const Offset(0, 2),
+                                    )
+                                  ],
+                                ),
+                                child: Text(
+                                  '$taskCount ${taskCount == 1 ? 'task' : 'tasks'}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ).animate().fadeIn(duration: 150.ms).scale(),
+                        ],
+                      ),
                     ),
                   ),
                 );
@@ -720,69 +794,152 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     if (tasks.isEmpty) {
       return _buildEmptyCard('No recent activity');
     }
-    final recent = tasks.take(4).toList();
+    
+    // Sort tasks to display actual recent activities
+    final sortedTasks = List<Map<String, dynamic>>.from(tasks)
+      ..sort((a, b) => _parseDate(b['updatedAt']).compareTo(_parseDate(a['updatedAt'])));
+    final recent = sortedTasks.take(4).toList();
     final name = _user?.displayName?.split(' ').first ?? 'You';
-    return Column(
-      children: recent.asMap().entries.map((e) {
-        final i = e.key;
-        final t = e.value;
-        final rawAt = t['updatedAt'];
-        DateTime? updatedAt;
-        if (rawAt is Timestamp) updatedAt = rawAt.toDate();
-        else if (rawAt is String) updatedAt = DateTime.tryParse(rawAt);
-        else if (rawAt != null) {
-          try { updatedAt = (rawAt as dynamic).toDate() as DateTime?; } catch (_) {}
-        }
-        final timeStr = updatedAt != null ? _timeAgo(updatedAt) : 'Just now';
-        final status = t['status'] as String? ?? 'updated';
-        String action = 'updated';
-        String emoji = '✨';
-        if (status == 'deployed') { action = 'deployed'; emoji = '🚀'; }
-        else if (status == 'completed') { action = 'completed'; emoji = '✅'; }
-        else if (status == 'github_pushed') { action = 'pushed code for'; emoji = '💻'; }
-        else if (status == 'in_progress') { action = 'is working on'; emoji = '🔨'; }
 
-        final title = (t['title'] as String? ?? 'a task');
-        final shortTitle = title.length > 20 ? '${title.substring(0, 20)}...' : title;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: _kBgElevated,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _kBorder),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.1),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          )
+        ],
+      ),
+      child: Column(
+        children: recent.asMap().entries.map((e) {
+          final i = e.key;
+          final t = e.value;
+          final rawAt = t['updatedAt'];
+          final updatedAt = _parseDate(rawAt);
+          final timeStr = updatedAt != DateTime(0) ? _timeAgo(updatedAt) : 'Just now';
+          final status = t['status'] as String? ?? 'updated';
+          String action = 'updated';
+          IconData icon = Icons.star_rounded;
+          if (status == 'deployed') { action = 'deployed'; icon = Icons.rocket_launch_rounded; }
+          else if (status == 'completed') { action = 'completed'; icon = Icons.check_circle_rounded; }
+          else if (status == 'github_pushed') { action = 'pushed code for'; icon = Icons.code_rounded; }
+          else if (status == 'in_progress') { action = 'is working on'; icon = Icons.construction_rounded; }
 
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          final title = (t['title'] as String? ?? 'a task');
+          final shortTitle = title.length > 20 ? '${title.substring(0, 20)}...' : title;
+
+          return Column(
             children: [
-              Column(
-                children: [
-                  Container(
-                    width: 30, height: 30,
-                    decoration: BoxDecoration(color: _kBgElevated, shape: BoxShape.circle, border: Border.all(color: _kBorder)),
-                    child: Center(child: Text(emoji, style: const TextStyle(fontSize: 13))),
-                  ),
-                  if (i < recent.length - 1)
-                    Container(width: 2, height: 24, color: Colors.white.withValues(alpha: 0.05)),
-                ],
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    RichText(
-                      text: TextSpan(style: const TextStyle(fontSize: 13, color: Color(0xFFCBD5E1), height: 1.4), children: [
-                        TextSpan(text: name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                        TextSpan(text: ' $action '),
-                        TextSpan(text: shortTitle, style: const TextStyle(color: _kCyan, fontWeight: FontWeight.w500)),
-                      ]),
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: _getStatusBgColor(status).withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: _getStatusColor(status).withValues(alpha: 0.2),
+                          width: 1,
+                        ),
+                      ),
+                      child: Center(
+                        child: Icon(
+                          icon,
+                          color: _getStatusColor(status),
+                          size: 18,
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 3),
-                    Text(timeStr, style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.35))),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          RichText(
+                            text: TextSpan(
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: _textPrimary.withValues(alpha: 0.8),
+                                height: 1.4,
+                              ),
+                              children: [
+                                TextSpan(
+                                  text: name,
+                                  style: TextStyle(
+                                    color: _textPrimary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                TextSpan(text: ' $action '),
+                                TextSpan(
+                                  text: shortTitle,
+                                  style: TextStyle(
+                                    color: _getStatusColor(status),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            timeStr,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: _textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
+              if (i < recent.length - 1)
+                Divider(
+                  color: Colors.white.withValues(alpha: 0.05),
+                  height: 1,
+                  thickness: 1,
+                ),
             ],
-          ),
-        ).animate().fadeIn(delay: (i * 80).ms);
-      }).toList(),
+          ).animate().fadeIn(delay: (i * 80).ms).slideY(begin: 0.05, duration: 300.ms);
+        }).toList(),
+      ),
     );
+  }
+
+  DateTime _parseDate(dynamic d) {
+    if (d == null) return DateTime(0);
+    if (d is Timestamp) return d.toDate();
+    if (d is String) return DateTime.tryParse(d) ?? DateTime(0);
+    try {
+      return (d as dynamic).toDate() as DateTime;
+    } catch (_) {
+      return DateTime(0);
+    }
+  }
+
+  Color _getStatusColor(String status) {
+    switch (status) {
+      case 'deployed': return _kGreen;
+      case 'completed': return _kCyan;
+      case 'github_pushed': return _kPurple;
+      case 'in_progress': return _kAmber;
+      default: return _kBlue;
+    }
+  }
+
+  Color _getStatusBgColor(String status) {
+    return _getStatusColor(status);
   }
 
   Widget _buildEmptyCard(String msg) {
@@ -792,7 +949,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       decoration: BoxDecoration(
         color: _kBgElevated, borderRadius: BorderRadius.circular(14), border: Border.all(color: _kBorder),
       ),
-      child: Text(msg, textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withValues(alpha: 0.4), fontSize: 13)),
+      child: Text(msg, textAlign: TextAlign.center, style: TextStyle(color: _textSecondary, fontSize: 13)),
     );
   }
 

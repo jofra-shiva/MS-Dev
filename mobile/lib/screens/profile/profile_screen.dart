@@ -77,11 +77,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final shouldLeave = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF161B2E),
-        title: Text('Unsaved Changes', style: GoogleFonts.raleway(fontWeight: FontWeight.w700, color: Colors.white)),
-        content: const Text('You have unsaved changes to your display name. Are you sure you want to leave without saving?', style: TextStyle(color: Colors.white70)),
+        backgroundColor: Theme.of(context).cardColor,
+        title: Text('Unsaved Changes', style: GoogleFonts.raleway(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
+        content: Text('You have unsaved changes to your display name. Are you sure you want to leave without saving?', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel', style: TextStyle(color: Colors.white54))),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54)))),
           TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Leave', style: TextStyle(color: Colors.redAccent))),
         ],
       ),
@@ -124,11 +124,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFF070B14),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
-          title: Text('Profile', style: GoogleFonts.raleway(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white)),
+          iconTheme: IconThemeData(color: Theme.of(context).colorScheme.onSurface),
+          title: Text('Profile', style: GoogleFonts.raleway(fontSize: 18, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
           centerTitle: false,
         ),
       body: SingleChildScrollView(
@@ -136,17 +137,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('My Profile', style: GoogleFonts.raleway(fontSize: 28, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.5)),
+            Text('My Profile', style: GoogleFonts.raleway(fontSize: 28, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface, letterSpacing: -0.5)),
             const SizedBox(height: 6),
-            Text('Manage your account and avatar preferences.', style: TextStyle(fontSize: 14, color: Colors.white.withOpacity(0.5))),
+            Text('Manage your account and avatar preferences.', style: TextStyle(fontSize: 14, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5))),
             const SizedBox(height: 32),
 
             // Profile Card
             Container(
               decoration: BoxDecoration(
-                color: const Color(0xFF0D1117),
+                color: Theme.of(context).cardColor,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white.withOpacity(0.05)),
+                border: Border.all(color: Theme.of(context).dividerColor),
               ),
               padding: const EdgeInsets.all(20),
               child: Column(
@@ -169,9 +170,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(user?.displayName ?? 'User', style: GoogleFonts.raleway(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white)),
+                            Text(user?.displayName ?? 'User', style: GoogleFonts.raleway(fontSize: 22, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
                             const SizedBox(height: 4),
-                            Text(user?.email ?? '', style: TextStyle(fontSize: 14, color: Colors.white.withOpacity(0.5))),
+                            Text(user?.email ?? '', style: TextStyle(fontSize: 14, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5))),
                           ],
                         ),
                       ),
@@ -190,15 +191,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
               // Choose Avatar Card
               Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0D1117),
+                  color: Theme.of(context).cardColor,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.white.withOpacity(0.05)),
+                  border: Border.all(color: Theme.of(context).dividerColor),
                 ),
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Choose Avatar', style: GoogleFonts.raleway(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white)),
+                    Text('Choose Avatar', style: GoogleFonts.raleway(fontSize: 18, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
                     const SizedBox(height: 16),
                     Row(
                       children: [
@@ -219,8 +220,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             width: 68, height: 68,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              border: Border.all(color: isSelected ? const Color(0xFFF59E0B) : Colors.white.withOpacity(0.1), width: 3),
-                              boxShadow: isSelected ? [BoxShadow(color: const Color(0xFFF59E0B).withOpacity(0.4), blurRadius: 12)] : null,
+                              border: Border.all(color: isSelected ? const Color(0xFFF59E0B) : Theme.of(context).dividerColor, width: 3),
+                              boxShadow: isSelected ? [BoxShadow(color: const Color(0xFFF59E0B).withValues(alpha: 0.4), blurRadius: 12)] : null,
                               image: DecorationImage(image: AssetImage('assets/images$src'), fit: BoxFit.cover),
                             ),
                           ),
@@ -240,7 +241,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 icon: const Icon(Icons.logout, color: Colors.redAccent),
                 label: const Text('Log Out', style: TextStyle(color: Colors.redAccent, fontSize: 16, fontWeight: FontWeight.w700)),
                 style: TextButton.styleFrom(
-                  backgroundColor: Colors.redAccent.withOpacity(0.1),
+                  backgroundColor: Colors.redAccent.withValues(alpha: 0.1),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
@@ -259,11 +260,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF10B981) : const Color(0xFF161B2E),
+          color: isSelected ? const Color(0xFF10B981) : Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Text(label, style: TextStyle(
-          color: isSelected ? Colors.black : Colors.white,
+          color: isSelected ? Colors.white : Theme.of(context).colorScheme.onSurface,
           fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
           fontSize: 14,
         )),
@@ -274,11 +275,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildInfoRow(String label, String value, {bool isEditable = false}) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Colors.white.withOpacity(0.05)))),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor))),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Expanded(flex: 2, child: Text(label, style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 14, fontWeight: FontWeight.w500))),
+          Expanded(flex: 2, child: Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5), fontSize: 14, fontWeight: FontWeight.w500))),
           if (isEditable && _isEditing)
             Expanded(
               flex: 5,
@@ -287,7 +288,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Expanded(
                     child: TextField(
                       controller: _nameCtrl,
-                      style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+                      style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 14, fontWeight: FontWeight.w600),
                       decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(vertical: 8, horizontal: 12), border: OutlineInputBorder(), focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: Color(0xFFF59E0B)))),
                     ),
                   ),
@@ -302,7 +303,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           else
             Expanded(
               flex: 4,
-              child: Text(value, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700), textAlign: TextAlign.right),
+              child: Text(value, style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 14, fontWeight: FontWeight.w700), textAlign: TextAlign.right),
             ),
           if (isEditable && !_isEditing)
             IconButton(icon: const Icon(Icons.edit, size: 16, color: Color(0xFFF59E0B)), onPressed: () => setState(() => _isEditing = true), padding: EdgeInsets.zero, constraints: const BoxConstraints(), alignment: Alignment.centerRight),

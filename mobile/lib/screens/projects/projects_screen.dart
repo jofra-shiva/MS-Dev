@@ -33,7 +33,7 @@ class ProjectsScreen extends StatelessWidget {
         stream: projectsStream,
         builder: (context, snap) {
           if (snap.connectionState == ConnectionState.waiting) {
-            return _buildShimmer();
+            return _buildShimmer(context);
           }
           final docs = snap.data?.docs ?? [];
           if (docs.isEmpty) {
@@ -61,9 +61,9 @@ class ProjectsScreen extends StatelessWidget {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         const Icon(Icons.rocket_launch_outlined, size: 64, color: Color(0xFFF59E0B)),
         const SizedBox(height: 16),
-        Text('No projects yet', style: GoogleFonts.raleway(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white)),
+        Text('No projects yet', style: GoogleFonts.raleway(fontSize: 18, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
         const SizedBox(height: 8),
-        Text('Create your first project to get started', style: TextStyle(color: Colors.white.withOpacity(0.4))),
+        Text('Create your first project to get started', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4))),
         const SizedBox(height: 24),
         ElevatedButton.icon(
           onPressed: () => context.push('/create-project'),
@@ -75,15 +75,15 @@ class ProjectsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildShimmer() {
+  Widget _buildShimmer(BuildContext context) {
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: 4,
       itemBuilder: (_, __) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Shimmer.fromColors(
-          baseColor: const Color(0xFF161B2E),
-          highlightColor: const Color(0xFF1E2740),
+          baseColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          highlightColor: Theme.of(context).colorScheme.surface,
           child: Container(height: 130, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12))),
         ),
       ),
@@ -128,35 +128,35 @@ class _ProjectCard extends StatelessWidget {
           return Container(
             margin: const EdgeInsets.only(bottom: 12),
             decoration: BoxDecoration(
-              color: const Color(0xFF0D1117),
+              color: Theme.of(context).cardColor,
               borderRadius: BorderRadius.circular(14),
               border: Border(left: BorderSide(color: color, width: 4)),
-              boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.3), blurRadius: 10, offset: const Offset(0, 4))],
+              boxShadow: [BoxShadow(color: Theme.of(context).shadowColor.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4))],
             ),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Expanded(child: Text(data['name'] ?? '', style: GoogleFonts.raleway(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  Expanded(child: Text(data['name'] ?? '', style: GoogleFonts.raleway(fontSize: 15, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface), maxLines: 1, overflow: TextOverflow.ellipsis)),
                   Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: const Color(0xFF10B981).withOpacity(0.12), borderRadius: BorderRadius.circular(99)),
+                    decoration: BoxDecoration(color: const Color(0xFF10B981).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(99)),
                     child: Text(data['status'] ?? 'active', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF10B981)))),
                 ]),
                 if (data['description']?.isNotEmpty == true) ...[
                   const SizedBox(height: 6),
-                  Text(data['description'] ?? '', style: TextStyle(fontSize: 12.5, color: Colors.white.withOpacity(0.4), height: 1.4), maxLines: 2, overflow: TextOverflow.ellipsis),
+                  Text(data['description'] ?? '', style: TextStyle(fontSize: 12.5, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4), height: 1.4), maxLines: 2, overflow: TextOverflow.ellipsis),
                 ],
                 const SizedBox(height: 14),
                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  Text('${pct.round()}% complete', style: TextStyle(fontSize: 11, color: Colors.white.withOpacity(0.4))),
-                  Text('$completedTasks/$totalTasks tasks', style: TextStyle(fontSize: 11, color: Colors.white.withOpacity(0.4))),
+                  Text('${pct.round()}% complete', style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4))),
+                  Text('$completedTasks/$totalTasks tasks', style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4))),
                 ]),
                 const SizedBox(height: 6),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(99),
                   child: LinearProgressIndicator(
                     value: pct / 100, minHeight: 4,
-                    backgroundColor: Colors.white.withOpacity(0.08),
+                    backgroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
                     valueColor: AlwaysStoppedAnimation(color),
                   ),
                 ),

@@ -116,26 +116,26 @@ class _MessagesScreenState extends State<MessagesScreen> with SingleTickerProvid
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF070B14),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0D1117),
+        backgroundColor: Theme.of(context).cardColor,
         elevation: 0,
         title: _showSearch
             ? TextField(
                 controller: _searchCtrl,
                 autofocus: true,
-                style: const TextStyle(color: Colors.white),
-                decoration: const InputDecoration(
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+                decoration: InputDecoration(
                   hintText: 'Search chats...',
-                  hintStyle: TextStyle(color: Colors.white38),
+                  hintStyle: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38)),
                   border: InputBorder.none,
                 ),
                 onChanged: (v) => setState(() => _searchQuery = v),
               )
-            : Text('Messages', style: GoogleFonts.raleway(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
+            : Text('Messages', style: GoogleFonts.raleway(fontSize: 20, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
         actions: [
           IconButton(
-            icon: Icon(_showSearch ? Icons.close : Icons.search, color: Colors.white70),
+            icon: Icon(_showSearch ? Icons.close : Icons.search, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7)),
             onPressed: () => setState(() {
               _showSearch = !_showSearch;
               if (!_showSearch) { _searchCtrl.clear(); _searchQuery = ''; }
@@ -144,8 +144,8 @@ class _MessagesScreenState extends State<MessagesScreen> with SingleTickerProvid
           IconButton(
             icon: Container(
               width: 28, height: 28,
-              decoration: const BoxDecoration(color: Color(0xFF10B981), shape: BoxShape.circle),
-              child: const Icon(Icons.add, color: Colors.white, size: 18),
+              decoration: BoxDecoration(color: Color(0xFF10B981), shape: BoxShape.circle),
+              child: Icon(Icons.add, color: Theme.of(context).colorScheme.onSurface, size: 18),
             ),
             onPressed: () => setState(() => _showNewChat = true),
           ),
@@ -156,7 +156,7 @@ class _MessagesScreenState extends State<MessagesScreen> with SingleTickerProvid
         children: [
           // Filter Tabs
           Container(
-            color: const Color(0xFF0D1117),
+            color: Theme.of(context).cardColor,
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
             child: Row(
               children: ['all', 'unread', 'groups'].map((f) {
@@ -167,14 +167,14 @@ class _MessagesScreenState extends State<MessagesScreen> with SingleTickerProvid
                     margin: const EdgeInsets.only(right: 8),
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
                     decoration: BoxDecoration(
-                      color: sel ? const Color(0xFF10B981).withValues(alpha: 0.15) : const Color(0xFF141C2F),
+                      color: sel ? const Color(0xFF10B981).withValues(alpha: 0.15) : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(99),
-                      border: Border.all(color: sel ? const Color(0xFF10B981) : Colors.white.withValues(alpha: 0.07)),
+                      border: Border.all(color: sel ? const Color(0xFF10B981) : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.07)),
                     ),
                     child: Text(
                       f[0].toUpperCase() + f.substring(1),
                       style: TextStyle(
-                        color: sel ? const Color(0xFF10B981) : Colors.white54,
+                        color: sel ? const Color(0xFF10B981) : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54),
                         fontSize: 13, fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
                       ),
                     ),
@@ -190,7 +190,7 @@ class _MessagesScreenState extends State<MessagesScreen> with SingleTickerProvid
               stream: ChatService.subscribeToUserChats(_uid),
               builder: (ctx, snap) {
                 if (snap.connectionState == ConnectionState.waiting) {
-                  return const Center(child: MsDevLoader(color: Color(0xFF10B981)));
+                  return Center(child: MsDevLoader(color: Color(0xFF10B981)));
                 }
                 var chats = snap.data ?? [];
 
@@ -207,11 +207,11 @@ class _MessagesScreenState extends State<MessagesScreen> with SingleTickerProvid
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text('💬', style: TextStyle(fontSize: 48)),
+                        Text('💬', style: TextStyle(fontSize: 48)),
                         const SizedBox(height: 16),
-                        Text('No chats yet', style: GoogleFonts.raleway(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white)),
+                        Text('No chats yet', style: GoogleFonts.raleway(fontSize: 18, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
                         const SizedBox(height: 8),
-                        Text('Tap + to start a conversation', style: TextStyle(color: Colors.white.withValues(alpha: 0.4), fontSize: 14)),
+                        Text('Tap + to start a conversation', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4), fontSize: 14)),
                       ],
                     ),
                   );
@@ -219,7 +219,7 @@ class _MessagesScreenState extends State<MessagesScreen> with SingleTickerProvid
 
                 return ListView.separated(
                   itemCount: chats.length,
-                  separatorBuilder: (_, __) => Divider(height: 1, color: Colors.white.withValues(alpha: 0.04), indent: 80),
+                  separatorBuilder: (_, __) => Divider(height: 1, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.04), indent: 80),
                   itemBuilder: (_, i) => _buildChatTile(chats[i]),
                 );
               },
@@ -264,13 +264,13 @@ class _MessagesScreenState extends State<MessagesScreen> with SingleTickerProvid
                     children: [
                       Expanded(
                         child: Text(name,
-                          style: TextStyle(fontSize: 16, fontWeight: unread > 0 ? FontWeight.w700 : FontWeight.w500, color: Colors.white),
+                          style: TextStyle(fontSize: 16, fontWeight: unread > 0 ? FontWeight.w700 : FontWeight.w500, color: Theme.of(context).colorScheme.onSurface),
                           maxLines: 1, overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       if (lastMsg != null)
                         Text(_formatTime(lastMsg.createdAt),
-                          style: TextStyle(fontSize: 12, color: unread > 0 ? const Color(0xFF10B981) : Colors.white38)),
+                          style: TextStyle(fontSize: 12, color: unread > 0 ? const Color(0xFF10B981) : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38))),
                     ],
                   ),
                   const SizedBox(height: 4),
@@ -279,7 +279,7 @@ class _MessagesScreenState extends State<MessagesScreen> with SingleTickerProvid
                       Expanded(
                         child: Text(
                           lastMsg?.text ?? (isGroup ? 'Group created' : 'Start a conversation'),
-                          style: TextStyle(fontSize: 14, color: unread > 0 ? Colors.white70 : Colors.white38),
+                          style: TextStyle(fontSize: 14, color: unread > 0 ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7) : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38)),
                           maxLines: 1, overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -287,7 +287,7 @@ class _MessagesScreenState extends State<MessagesScreen> with SingleTickerProvid
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                           decoration: BoxDecoration(color: const Color(0xFF10B981), borderRadius: BorderRadius.circular(99)),
-                          child: Text('$unread', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                          child: Text('$unread', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 11, fontWeight: FontWeight.w800)),
                         ),
                     ],
                   ),
@@ -307,13 +307,13 @@ class _MessagesScreenState extends State<MessagesScreen> with SingleTickerProvid
             ? Container(
                 width: 52, height: 52,
                 decoration: BoxDecoration(gradient: LinearGradient(colors: [color, color.withValues(alpha: 0.6)], begin: Alignment.topLeft, end: Alignment.bottomRight), shape: BoxShape.circle),
-                child: Center(child: Text(name.isNotEmpty ? name[0].toUpperCase() : 'G', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800))),
+                child: Center(child: Text(name.isNotEmpty ? name[0].toUpperCase() : 'G', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 22, fontWeight: FontWeight.w800))),
               )
             : CircleAvatar(
                 radius: 26,
                 backgroundColor: color.withValues(alpha: 0.3),
                 backgroundImage: photo.isNotEmpty ? NetworkImage(photo) : null,
-                child: photo.isEmpty ? Text(name.isNotEmpty ? name[0].toUpperCase() : '?', style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)) : null,
+                child: photo.isEmpty ? Text(name.isNotEmpty ? name[0].toUpperCase() : '?', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 20, fontWeight: FontWeight.w700)) : null,
               ),
       ],
     );
@@ -321,23 +321,23 @@ class _MessagesScreenState extends State<MessagesScreen> with SingleTickerProvid
 
   Widget _buildNewChatSheet() {
     return Container(
-      decoration: const BoxDecoration(
-        color: Color(0xFF0D1117),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border(top: BorderSide(color: Color(0xFF1E2740))),
+        border: Border(top: BorderSide(color: Theme.of(context).colorScheme.surface)),
       ),
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(margin: const EdgeInsets.only(top: 12, bottom: 8), width: 40, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2))),
+          Container(margin: const EdgeInsets.only(top: 12, bottom: 8), width: 40, height: 4, decoration: BoxDecoration(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.24), borderRadius: BorderRadius.circular(2))),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('New Message', style: GoogleFonts.raleway(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white)),
-                IconButton(onPressed: () => setState(() { _showNewChat = false; _searchResults = []; _emailCtrl.clear(); }), icon: const Icon(Icons.close, color: Colors.white54)),
+                Text('New Message', style: GoogleFonts.raleway(fontSize: 18, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
+                IconButton(onPressed: () => setState(() { _showNewChat = false; _searchResults = []; _emailCtrl.clear(); }), icon: Icon(Icons.close, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54))),
               ],
             ),
           ),
@@ -345,12 +345,12 @@ class _MessagesScreenState extends State<MessagesScreen> with SingleTickerProvid
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
             child: TextField(
               controller: _emailCtrl,
-              style: const TextStyle(color: Colors.white),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
               decoration: InputDecoration(
                 hintText: 'Search by email...',
-                hintStyle: const TextStyle(color: Colors.white38),
-                prefixIcon: const Icon(Icons.search, color: Colors.white38),
-                filled: true, fillColor: const Color(0xFF141C2F),
+                hintStyle: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38)),
+                prefixIcon: Icon(Icons.search, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38)),
+                filled: true, fillColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                 contentPadding: const EdgeInsets.symmetric(vertical: 14),
               ),
@@ -358,7 +358,7 @@ class _MessagesScreenState extends State<MessagesScreen> with SingleTickerProvid
             ),
           ),
           if (_searching)
-            const Padding(padding: EdgeInsets.all(16), child: MsDevLoader(small: true, color: Color(0xFF10B981))),
+            Padding(padding: EdgeInsets.all(16), child: MsDevLoader(small: true, color: Color(0xFF10B981))),
           if (_searchResults.isNotEmpty)
             ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 260),
@@ -371,10 +371,10 @@ class _MessagesScreenState extends State<MessagesScreen> with SingleTickerProvid
                     leading: CircleAvatar(
                       backgroundColor: _colorFromName(u['displayName'] ?? ''),
                       backgroundImage: (u['photoURL'] ?? '').isNotEmpty ? NetworkImage(u['photoURL']) : null,
-                      child: (u['photoURL'] ?? '').isEmpty ? Text((u['displayName'] ?? 'U')[0].toUpperCase(), style: const TextStyle(color: Colors.white)) : null,
+                      child: (u['photoURL'] ?? '').isEmpty ? Text((u['displayName'] ?? 'U')[0].toUpperCase(), style: TextStyle(color: Theme.of(context).colorScheme.onSurface)) : null,
                     ),
-                    title: Text(u['displayName'] ?? 'Unknown', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                    subtitle: Text(u['email'] ?? '', style: const TextStyle(color: Colors.white38, fontSize: 12)),
+                    title: Text(u['displayName'] ?? 'Unknown', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w600)),
+                    subtitle: Text(u['email'] ?? '', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38), fontSize: 12)),
                     onTap: () => _startChat(u),
                   );
                 },

@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:local_auth/local_auth.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -16,15 +17,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _user = FirebaseAuth.instance.currentUser!;
   final _nameCtrl = TextEditingController();
   final _githubCtrl = TextEditingController();
-  final _bioCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
+  bool _obscurePassword = true;
+  bool _passwordSaving = false;
 
   bool _loading = true;
   bool _saving = false;
   bool _isEditing = false;
   bool _emailNotifications = true;
   bool _pushNotifications = false;
+  String _selectedTheme = 'dark';
+  bool _biometricLogin = false;
+  bool _twoFactorAuth = false;
   String _message = '';
   bool _messageIsError = false;
+
+  Color get _textPrimary => Theme.of(context).textTheme.bodyLarge?.color ?? Colors.white;
+  Color get _textSecondary => (Theme.of(context).textTheme.bodyLarge?.color ?? Colors.white).withValues(alpha: 0.5);
 
   @override
   void initState() {
@@ -38,9 +47,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final data = snap.data() ?? {};
       _nameCtrl.text = _user.displayName ?? data['displayName'] ?? '';
       _githubCtrl.text = data['githubUsername'] ?? '';
-      _bioCtrl.text = data['bio'] ?? '';
       _emailNotifications = data['emailNotifications'] ?? true;
       _pushNotifications = data['pushNotifications'] ?? false;
+      _selectedTheme = data['theme'] ?? 'dark';
+      _biometricLogin = data['biometricLogin'] ?? false;
     } catch (_) {
       _nameCtrl.text = _user.displayName ?? '';
     } finally {
@@ -53,9 +63,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       await FirebaseFirestore.instance.doc('users/${_user.uid}').update({
         'githubUsername': _githubCtrl.text.trim(),
-        'bio': _bioCtrl.text.trim(),
         'emailNotifications': _emailNotifications,
         'pushNotifications': _pushNotifications,
+        'theme': _selectedTheme,
+        'biometricLogin': _biometricLogin,
         'updatedAt': FieldValue.serverTimestamp(),
       });
       if (_nameCtrl.text.trim().isNotEmpty) {
@@ -76,26 +87,129 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) context.go('/login');
   }
 
+  Future<void> _changePassword() async {
+    final pwd = _passwordCtrl.text.trim();
+    if (pwd.length < 6) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Password must be at least 6 characters long'), backgroundColor: Colors.red),
+      );
+      return;
+    }
+    
+    setState(() => _passwordSaving = true);
+    try {
+      await _user.updatePassword(pwd);
+      _passwordCtrl.clear();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Password updated successfully!'), backgroundColor: Color(0xFF10B981)),
+        );
+      }
+    } on FirebaseAuthException catch (e) {
+      String msg = 'Failed to update password.';
+      if (e.code == 'requires-recent-login') {
+        msg = 'Sensitive operation. Please re-authenticate (log out and log back in) to change your password.';
+      } else if (e.message != null) {
+        msg = e.message!;
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(msg), backgroundColor: Colors.red),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _passwordSaving = false);
+    }
+  }
+
+  Future<void> _handleBiometricToggle(bool enable) async {
+    if (!enable) {
+      setState(() => _biometricLogin = false);
+      return;
+    }
+
+    final LocalAuthentication auth = LocalAuthentication();
+    try {
+      final bool isSupported = await auth.isDeviceSupported();
+      final bool canCheck = await auth.canCheckBiometrics;
+
+      if (!isSupported || !canCheck) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Biometric authentication is not supported or set up on this device.'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+        return;
+      }
+
+      final bool authenticated = await auth.authenticate(
+        localizedReason: 'Please authenticate to enable Biometric Login',
+        biometricOnly: true,
+        persistAcrossBackgrounding: true,
+      );
+
+      if (authenticated) {
+        setState(() => _biometricLogin = true);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Biometric Login verified and enabled!'),
+              backgroundColor: Color(0xFF10B981),
+            ),
+          );
+        }
+      } else {
+        setState(() => _biometricLogin = false);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Authentication failed. Biometric Login not enabled.'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      setState(() => _biometricLogin = false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Biometric authentication error: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
   @override
   void dispose() {
     _nameCtrl.dispose();
     _githubCtrl.dispose();
-    _bioCtrl.dispose();
+    _passwordCtrl.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF070B14),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Colors.white, size: 20),
+          icon: const Icon(Icons.arrow_back_ios, size: 20),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: Text('Settings', style: GoogleFonts.raleway(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white)),
+        title: Text('Settings', style: GoogleFonts.raleway(fontSize: 18, fontWeight: FontWeight.w700)),
         actions: [
           if (!_isEditing)
             TextButton(
@@ -105,7 +219,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           else ...[
             TextButton(
               onPressed: () => setState(() => _isEditing = false),
-              child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+              child: Text('Cancel', style: TextStyle(color: _textSecondary)),
             ),
             TextButton(
               onPressed: _saving ? null : _saveSettings,
@@ -124,9 +238,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Settings', style: GoogleFonts.raleway(fontSize: 28, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.5)),
+                  Text('Settings', style: GoogleFonts.raleway(fontSize: 28, fontWeight: FontWeight.w800, color: _textPrimary, letterSpacing: -0.5)),
                   const SizedBox(height: 6),
-                  Text('Manage your account preferences', style: TextStyle(color: Colors.white.withValues(alpha: 0.4), fontSize: 14)),
+                  Text('Manage your account preferences', style: TextStyle(color: _textSecondary, fontSize: 14)),
                   const SizedBox(height: 24),
 
                   // Status message
@@ -155,7 +269,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             children: [
                               CircleAvatar(
                                 radius: 44,
-                                backgroundColor: const Color(0xFF1E2740),
+                                backgroundColor: Theme.of(context).cardColor,
                                 backgroundImage: _user.photoURL != null && !_user.photoURL!.startsWith('/')
                                     ? NetworkImage(_user.photoURL!) : null,
                                 child: _user.photoURL == null
@@ -170,8 +284,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         _buildField('Display Name', _nameCtrl, hint: 'Your full name'),
                         const SizedBox(height: 16),
                         _buildReadonlyField('Email', _user.email ?? ''),
-                        const SizedBox(height: 16),
-                        _buildField('Bio', _bioCtrl, hint: 'Short bio (optional)', maxLines: 3),
                       ],
                     ),
                   ),
@@ -205,6 +317,114 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
 
+                  const SizedBox(height: 20),
+
+                  // Appearance Settings
+                  _buildSection(
+                    title: 'Appearance',
+                    subtitle: 'Customize the application look and feel',
+                    child: Column(
+                      children: [
+                        _buildDropdown(
+                          label: 'App Theme',
+                          value: _selectedTheme,
+                          items: const ['dark', 'light', 'system'],
+                          onChanged: _isEditing
+                              ? (v) => setState(() => _selectedTheme = v!)
+                              : null,
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // Security Settings
+                  _buildSection(
+                    title: 'Security',
+                    subtitle: 'Set or change your account password for VS Code extension sign-in.',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Biometrics
+                        _buildToggle(
+                          'Biometric Login',
+                          _biometricLogin,
+                          _handleBiometricToggle,
+                        ),
+                        const SizedBox(height: 24),
+                        const Divider(),
+                        const SizedBox(height: 16),
+
+                        // Password Setup Heading
+                        Text(
+                          'Set / Change Password',
+                          style: GoogleFonts.raleway(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: _textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Set a password so you can log in with Email & Password in the VS Code extension.',
+                          style: TextStyle(
+                            color: _textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Password Input Field
+                        TextField(
+                          controller: _passwordCtrl,
+                          obscureText: _obscurePassword,
+                          enabled: _isEditing,
+                          style: TextStyle(color: _textPrimary, fontSize: 14),
+                          decoration: InputDecoration(
+                            hintText: 'New password (min 6 chars)',
+                            hintStyle: TextStyle(color: _textSecondary.withValues(alpha: 0.4)),
+                            filled: true,
+                            fillColor: _isEditing
+                                ? (Theme.of(context).brightness == Brightness.dark ? Theme.of(context).scaffoldBackgroundColor : const Color(0xFFF1F5F9))
+                                : _textSecondary.withValues(alpha: 0.05),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF10B981))),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                                color: _textSecondary,
+                                size: 18,
+                              ),
+                              onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Set Password Button
+                        SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: ElevatedButton(
+                            onPressed: (_isEditing && !_passwordSaving) ? _changePassword : null,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF10B981),
+                              foregroundColor: Colors.white,
+                              disabledBackgroundColor: Colors.white10,
+                              disabledForegroundColor: Colors.white30,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                            child: _passwordSaving
+                                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                : const Text('Set Password', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
                   const SizedBox(height: 32),
 
                   // Logout
@@ -231,17 +451,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _buildSection({required String title, required String subtitle, required Widget child}) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF0D1117),
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+        border: Border.all(color: _textSecondary.withValues(alpha: 0.1)),
       ),
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: GoogleFonts.raleway(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white)),
+          Text(title, style: GoogleFonts.raleway(fontSize: 17, fontWeight: FontWeight.w700, color: _textPrimary)),
           const SizedBox(height: 4),
-          Text(subtitle, style: TextStyle(color: Colors.white.withValues(alpha: 0.4), fontSize: 12)),
+          Text(subtitle, style: TextStyle(color: _textSecondary, fontSize: 12)),
           const SizedBox(height: 20),
           child,
         ],
@@ -253,18 +473,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 13, fontWeight: FontWeight.w600)),
+        Text(label, style: TextStyle(color: _textSecondary, fontSize: 13, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         TextField(
           controller: ctrl,
           enabled: _isEditing,
           maxLines: maxLines,
-          style: const TextStyle(color: Colors.white, fontSize: 14),
+          style: TextStyle(color: _textPrimary, fontSize: 14),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: const TextStyle(color: Colors.white24),
+            hintStyle: TextStyle(color: _textSecondary.withValues(alpha: 0.4)),
             filled: true,
-            fillColor: _isEditing ? const Color(0xFF141C2F) : Colors.white.withValues(alpha: 0.02),
+            fillColor: _isEditing
+                ? (Theme.of(context).brightness == Brightness.dark ? Theme.of(context).scaffoldBackgroundColor : const Color(0xFFF1F5F9))
+                : _textSecondary.withValues(alpha: 0.05),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF10B981))),
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -278,13 +500,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 13, fontWeight: FontWeight.w600)),
+        Text(label, style: TextStyle(color: _textSecondary, fontSize: 13, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.02), borderRadius: BorderRadius.circular(10)),
-          child: Text(value, style: TextStyle(color: Colors.white.withValues(alpha: 0.4), fontSize: 14)),
+          decoration: BoxDecoration(color: _textSecondary.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(10)),
+          child: Text(value, style: TextStyle(color: _textSecondary, fontSize: 14)),
         ),
       ],
     );
@@ -294,19 +516,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 13, fontWeight: FontWeight.w600)),
+        Text(label, style: TextStyle(color: _textSecondary, fontSize: 13, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         TextField(
           controller: controller,
           enabled: _isEditing,
-          style: const TextStyle(color: Colors.white, fontSize: 14),
+          style: TextStyle(color: _textPrimary, fontSize: 14),
           decoration: InputDecoration(
             prefixText: prefix,
-            prefixStyle: TextStyle(color: Colors.white.withValues(alpha: 0.3), fontSize: 14),
+            prefixStyle: TextStyle(color: _textSecondary, fontSize: 14),
             hintText: hint,
-            hintStyle: const TextStyle(color: Colors.white24),
+            hintStyle: TextStyle(color: _textSecondary.withValues(alpha: 0.4)),
             filled: true,
-            fillColor: _isEditing ? const Color(0xFF141C2F) : Colors.white.withValues(alpha: 0.02),
+            fillColor: _isEditing
+                ? (Theme.of(context).brightness == Brightness.dark ? Theme.of(context).scaffoldBackgroundColor : const Color(0xFFF1F5F9))
+                : _textSecondary.withValues(alpha: 0.05),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF10B981))),
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -320,13 +544,54 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w500)),
+        Text(label, style: TextStyle(color: _textPrimary, fontSize: 14, fontWeight: FontWeight.w500)),
         Switch(
           value: value,
           onChanged: _isEditing ? onChanged : null,
           activeThumbColor: const Color(0xFF10B981),
           inactiveThumbColor: Colors.white38,
           inactiveTrackColor: Colors.white10,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDropdown({
+    required String label,
+    required String value,
+    required List<String> items,
+    required ValueChanged<String?>? onChanged,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: TextStyle(color: _textSecondary, fontSize: 13, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 8),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+          decoration: BoxDecoration(
+            color: _isEditing
+                ? (Theme.of(context).brightness == Brightness.dark ? Theme.of(context).scaffoldBackgroundColor : const Color(0xFFF1F5F9))
+                : _textSecondary.withValues(alpha: 0.05),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              isExpanded: true,
+              value: value,
+              dropdownColor: Theme.of(context).cardColor,
+              style: TextStyle(color: _textPrimary, fontSize: 14),
+              icon: Icon(Icons.keyboard_arrow_down_rounded, color: _textSecondary),
+              onChanged: onChanged,
+              items: items.map((item) {
+                return DropdownMenuItem<String>(
+                  value: item,
+                  child: Text(item[0].toUpperCase() + item.substring(1)),
+                );
+              }).toList(),
+            ),
+          ),
         ),
       ],
     );

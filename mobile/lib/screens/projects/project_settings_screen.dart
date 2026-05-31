@@ -18,12 +18,12 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        backgroundColor: const Color(0xFF0F172A),
-        title: const Text('Delete Project', style: TextStyle(color: Colors.white)),
-        content: const Text('Are you sure you want to delete this project? This action cannot be undone and all data will be lost.', style: TextStyle(color: Colors.white70)),
+        backgroundColor: Theme.of(context).cardColor,
+        title: Text('Delete Project', style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
+        content: Text('Are you sure you want to delete this project? This action cannot be undone and all data will be lost.', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel', style: TextStyle(color: Colors.white54))),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete Permanently', style: TextStyle(color: Colors.redAccent))),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Cancel', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54)))),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text('Delete Permanently', style: TextStyle(color: Colors.redAccent))),
         ],
       )
     );
@@ -40,22 +40,22 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF070B14),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
         titleSpacing: 0,
-        title: Text('Settings', style: GoogleFonts.raleway(fontWeight: FontWeight.w800, color: Colors.white, fontSize: 18)),
+        title: Text('Settings', style: GoogleFonts.raleway(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface, fontSize: 18)),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, size: 20, color: Colors.white), 
+          icon: Icon(Icons.arrow_back_ios, size: 20, color: Theme.of(context).colorScheme.onSurface), 
           onPressed: () => context.pop(),
         ),
       ),
       body: StreamBuilder<DocumentSnapshot>(
         stream: FirebaseFirestore.instance.doc('projects/${widget.projectId}').snapshots(),
         builder: (context, snap) {
-          if (!snap.hasData) return const Center(child: MsDevLoader(color: Color(0xFF10B981)));
+          if (!snap.hasData) return Center(child: MsDevLoader(color: Color(0xFF10B981)));
           final p = snap.data!.data() as Map<String, dynamic>? ?? {};
           final name = p['name'] as String? ?? 'Project';
           final desc = p['description'] as String? ?? 'No description';
@@ -66,9 +66,9 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
           return ListView(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
             children: [
-              Text('Project Settings', style: GoogleFonts.raleway(fontSize: 24, fontWeight: FontWeight.w800, color: Colors.white)),
+              Text('Project Settings', style: GoogleFonts.raleway(fontSize: 24, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
               const SizedBox(height: 4),
-              Text('Manage project details, members, and access control', style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 13)),
+              Text('Manage project details, members, and access control', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5), fontSize: 13)),
               const SizedBox(height: 24),
 
               // General Settings
@@ -79,11 +79,11 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('General', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                        Text('General', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 16, fontWeight: FontWeight.bold)),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                          decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(99)),
-                          child: const Text('Edit', style: TextStyle(color: Colors.white, fontSize: 12)),
+                          decoration: BoxDecoration(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(99)),
+                          child: Text('Edit', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 12)),
                         )
                       ],
                     ),
@@ -111,7 +111,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Invite Team Member', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                    Text('Invite Team Member', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 16, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 16),
                     Row(
                       children: [
@@ -121,8 +121,8 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                             height: 40,
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             alignment: Alignment.centerLeft,
-                            decoration: BoxDecoration(color: const Color(0xFF0F172A), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFF1E293B))),
-                            child: const Text('colleague@company.com', style: TextStyle(color: Colors.white38, fontSize: 13)),
+                            decoration: BoxDecoration(color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(8), border: Border.all(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05))),
+                            child: Text('colleague@company.com', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38), fontSize: 13)),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -131,8 +131,8 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                           child: Container(
                             height: 40,
                             padding: const EdgeInsets.symmetric(horizontal: 12),
-                            decoration: BoxDecoration(color: const Color(0xFF0F172A), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFF1E293B))),
-                            child: const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Member', style: TextStyle(color: Colors.white, fontSize: 13)), Icon(Icons.arrow_drop_down, color: Colors.white, size: 16)]),
+                            decoration: BoxDecoration(color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(8), border: Border.all(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05))),
+                            child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Member', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 13)), Icon(Icons.arrow_drop_down, color: Theme.of(context).colorScheme.onSurface, size: 16)]),
                           ),
                         ),
                       ],
@@ -141,10 +141,10 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), minimumSize: const Size(double.infinity, 40), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
                       onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invites are managed on web'))),
-                      child: const Text('Invite', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                      child: Text('Invite', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.bold)),
                     ),
                     const SizedBox(height: 8),
-                    const Text('An invitation link will be sent. The user must sign in with the invited email address.', style: TextStyle(color: Colors.white38, fontSize: 10)),
+                    Text('An invitation link will be sent. The user must sign in with the invited email address.', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38), fontSize: 10)),
                   ],
                 ),
               ),
@@ -155,7 +155,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Team Members (${members.length})', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                    Text('Team Members (${members.length})', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 16, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 16),
                     ...members.entries.map((e) {
                       final m = e.value as Map<String, dynamic>;
@@ -171,9 +171,9 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                           children: [
                             CircleAvatar(
                               radius: 18,
-                              backgroundColor: const Color(0xFF1E293B),
+                              backgroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05),
                               backgroundImage: photo != null && photo.isNotEmpty ? NetworkImage(photo) : null,
-                              child: (photo == null || photo.isEmpty) ? Text(displayName[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 14)) : null,
+                              child: (photo == null || photo.isEmpty) ? Text(displayName[0].toUpperCase(), style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 14)) : null,
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -182,11 +182,11 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                                 children: [
                                   Row(
                                     children: [
-                                      Text(displayName, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
-                                      if (isMe) const Text(' (you)', style: TextStyle(color: Colors.white38, fontSize: 11)),
+                                      Text(displayName, style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.bold, fontSize: 13)),
+                                      if (isMe) Text(' (you)', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38), fontSize: 11)),
                                     ],
                                   ),
-                                  Text(email, style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                                  Text(email, style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54), fontSize: 11)),
                                 ],
                               ),
                             ),
@@ -195,15 +195,15 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                             else
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(4)),
-                                child: const Text('Member ▾', style: TextStyle(color: Colors.white, fontSize: 11)),
+                                decoration: BoxDecoration(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(4)),
+                                child: Text('Member ▾', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 11)),
                               ),
                             const SizedBox(width: 8),
                             if (!isMe)
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                 decoration: BoxDecoration(color: Colors.red.withOpacity(0.1), borderRadius: BorderRadius.circular(4), border: Border.all(color: Colors.red.withOpacity(0.3))),
-                                child: const Text('Remove', style: TextStyle(color: Colors.redAccent, fontSize: 11)),
+                                child: Text('Remove', style: TextStyle(color: Colors.redAccent, fontSize: 11)),
                               ),
                           ],
                         ),
@@ -220,7 +220,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
+                    Row(
                       children: [
                         Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 20),
                         SizedBox(width: 8),
@@ -228,12 +228,12 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    const Text('Deleting a project is permanent and cannot be undone. All tasks, activity, and data will be lost.', style: TextStyle(color: Colors.white54, fontSize: 12, height: 1.5)),
+                    Text('Deleting a project is permanent and cannot be undone. All tasks, activity, and data will be lost.', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54), fontSize: 12, height: 1.5)),
                     const SizedBox(height: 16),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(backgroundColor: Colors.red.withOpacity(0.1), side: BorderSide(color: Colors.red.withOpacity(0.3)), minimumSize: const Size(double.infinity, 40), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
                       onPressed: _deleteProject,
-                      child: const Text('Delete Project', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
+                      child: Text('Delete Project', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
                     ),
                   ],
                 ),
@@ -250,9 +250,9 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFF0D1117),
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: borderColor ?? Colors.white.withOpacity(0.05)),
+        border: Border.all(color: borderColor ?? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05)),
       ),
       child: child,
     );
@@ -262,13 +262,13 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: Colors.white54, fontSize: 11)),
+        Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.54), fontSize: 11)),
         const SizedBox(height: 6),
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(color: const Color(0xFF0F172A), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFF1E293B))),
-          child: Text(value, style: TextStyle(color: valueColor ?? Colors.white, fontSize: 13, fontWeight: valueColor != null ? FontWeight.bold : FontWeight.normal)),
+          decoration: BoxDecoration(color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(8), border: Border.all(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05))),
+          child: Text(value, style: TextStyle(color: valueColor ?? Theme.of(context).colorScheme.onSurface, fontSize: 13, fontWeight: valueColor != null ? FontWeight.bold : FontWeight.normal)),
         ),
       ],
     );
