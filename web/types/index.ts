@@ -1,6 +1,3 @@
-// ============================================================
-// MSDEV — Core TypeScript Types
-// ============================================================
 
 export type UserRole = 'admin' | 'member' | 'viewer' | 'task_assigner';
 
@@ -33,9 +30,6 @@ export type NotificationType =
   | 'task_move_approved'
   | 'system_announcement';
 
-// ─────────────────────────────────────────────
-// User
-// ─────────────────────────────────────────────
 export interface MSDEVUser {
   uid: string;
   email: string;
@@ -53,9 +47,6 @@ export interface MSDEVUser {
   lastActive: Date;
 }
 
-// ─────────────────────────────────────────────
-// Project
-// ─────────────────────────────────────────────
 export interface ProjectMember {
   role: UserRole;
   displayName: string;
@@ -103,9 +94,6 @@ export interface Project {
   updatedAt: Date;
 }
 
-// ─────────────────────────────────────────────
-// Task
-// ─────────────────────────────────────────────
 export interface TaskAttachment {
   id: string;
   name: string;
@@ -172,9 +160,6 @@ export interface Task {
   approvedMovers?: string[];
 }
 
-// ─────────────────────────────────────────────
-// Comment
-// ─────────────────────────────────────────────
 export interface Comment {
   id: string;
   authorId: string;
@@ -185,9 +170,6 @@ export interface Comment {
   createdAt: Date;
 }
 
-// ─────────────────────────────────────────────
-// Activity
-// ─────────────────────────────────────────────
 export interface ActivityLog {
   id: string;
   type: ActivityType;
@@ -200,9 +182,6 @@ export interface ActivityLog {
   createdAt: Date;
 }
 
-// ─────────────────────────────────────────────
-// GitHub Event
-// ─────────────────────────────────────────────
 export interface GitHubEvent {
   id: string;
   type: 'push' | 'pull_request' | 'merge';
@@ -220,9 +199,6 @@ export interface GitHubEvent {
   processedAt: Date;
 }
 
-// ─────────────────────────────────────────────
-// Notification
-// ─────────────────────────────────────────────
 export interface MSDEVNotification {
   id: string;
   type: NotificationType;
@@ -234,9 +210,6 @@ export interface MSDEVNotification {
   createdAt: Date;
 }
 
-// ─────────────────────────────────────────────
-// Invitation
-// ─────────────────────────────────────────────
 export interface Invitation {
   id: string;
   projectId: string;
