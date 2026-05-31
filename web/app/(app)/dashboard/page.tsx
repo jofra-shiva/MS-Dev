@@ -8,6 +8,7 @@ import { Project, Task } from '@/types';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
+import toast from 'react-hot-toast';
 import { formatDistanceToNow, addDays } from 'date-fns';
 import CreateProjectModal from '@/components/projects/CreateProjectModal';
 import LinkGithubModal from '@/components/ui/LinkGithubModal';
@@ -24,6 +25,42 @@ export default function DashboardPage() {
   const [showGithubModal, setShowGithubModal] = useState(false);
   const [localGithub, setLocalGithub] = useState<string | null>(null);
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
+
+  useEffect(() => {
+    const hasSeenNotification = sessionStorage.getItem('extension_notified');
+    if (!hasSeenNotification) {
+      setTimeout(() => {
+        toast((t) => (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontSize: 20 }}>🚀</span>
+              <strong style={{ color: 'var(--text-1)' }}>We built an Extension for you!</strong>
+            </div>
+            <p style={{ margin: 0, fontSize: 13, color: 'var(--text-2)' }}>
+              Enhance your workflow with our dedicated app/extension built specifically for this workspace.
+            </p>
+            <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+              <button 
+                onClick={() => { toast.dismiss(t.id); window.location.href = '/msdev.apk'; }}
+                className="btn btn-primary"
+                style={{ padding: '6px 12px', fontSize: 12, borderRadius: 6, flex: 1 }}
+              >
+                Download Now
+              </button>
+              <button 
+                onClick={() => toast.dismiss(t.id)}
+                className="btn btn-secondary"
+                style={{ padding: '6px 12px', fontSize: 12, borderRadius: 6, flex: 1 }}
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        ), { duration: 8000, position: 'top-right', style: { background: 'var(--bg-elevated)', border: '1px solid var(--border)' } });
+        sessionStorage.setItem('extension_notified', 'true');
+      }, 1500);
+    }
+  }, []);
 
   useEffect(() => {
     if (user?.uid) {
