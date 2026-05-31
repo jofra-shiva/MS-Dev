@@ -189,7 +189,7 @@ export default function TrackerPage() {
 
   return (
     <div className="animate-fadeIn" style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 64px)', minHeight: 0, overflow: 'hidden' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, marginBottom: 18, flexShrink: 0 }}>
+      <div className="tracker-header-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, marginBottom: 18, flexShrink: 0 }}>
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 800 }}>Project Tracker</h1>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 4 }}>
@@ -215,7 +215,7 @@ export default function TrackerPage() {
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 12, marginBottom: 16, borderBottom: '1px solid var(--border)', paddingBottom: 12 }}>
+      <div style={{ display: 'flex', gap: 12, marginBottom: 16, borderBottom: '1px solid var(--border)', paddingBottom: 12, overflowX: 'auto' }}>
         {[
           { id: 'all', label: 'All Tasks' },
           { id: 'bug', label: 'Bugs' },
@@ -237,7 +237,8 @@ export default function TrackerPage() {
         ))}
       </div>
 
-      <div className="ag-theme-msdev" style={{ flex: 1, width: '100%', minHeight: 0 }}>
+      {/* Desktop: AG Grid */}
+      <div className="tracker-desktop-grid ag-theme-msdev" style={{ flex: 1, width: '100%', minHeight: 0 }}>
         <AgGridReact
           theme="legacy"
           rowData={visibleTasks}
@@ -252,6 +253,52 @@ export default function TrackerPage() {
           overlayNoRowsTemplate='<span style="color:var(--text-3);font-size:13px">No tasks yet — click "Add Task" to create one</span>'
         />
       </div>
+
+      {/* Mobile: Card list */}
+      <div className="tracker-mobile-cards" style={{ display: 'none', flexDirection: 'column', gap: 10, overflowY: 'auto', flex: 1 }}>
+        {visibleTasks.length === 0 && (
+          <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-3)', fontSize: 13 }}>No tasks yet — tap Add Task to create one</div>
+        )}
+        {visibleTasks.map((t, i) => {
+          const statusColors: Record<string, string> = { pending: '#475569', in_progress: '#F59E0B', testing: '#3B82F6', completed: '#10B981', github_pushed: '#8B5CF6', deployed: '#EC4899' };
+          const priorityColors: Record<string, string> = { low: '#475569', medium: '#3B82F6', high: '#F59E0B', urgent: '#EF4444' };
+          const typeIcon: Record<string, string> = { bug: '🐛', feature: '✨', improvement: '🔧' };
+          const sc = statusColors[t.status] || '#475569';
+          const pc = priorityColors[t.priority] || '#475569';
+          return (
+            <div key={t.id} style={{ background: 'var(--bg-elevated)', borderRadius: 12, padding: '12px 14px', border: '1px solid var(--border-subtle)', borderLeft: `3px solid ${sc}` }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
+                <div style={{ flex: 1, marginRight: 8 }}>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--text-3)', marginBottom: 3 }}>{t.ticketId || `#${i + 1}`}</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: t.status === 'completed' ? 'var(--text-3)' : 'var(--text-1)', textDecoration: t.status === 'completed' ? 'line-through' : 'none', lineHeight: 1.4 }}>{t.title}</div>
+                </div>
+                <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 99, background: `${sc}20`, color: sc, whiteSpace: 'nowrap', flexShrink: 0 }}>{t.status.replace('_', ' ')}</span>
+              </div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
+                <span style={{ fontSize: 10, padding: '1px 7px', borderRadius: 99, background: `${pc}20`, color: pc, fontWeight: 700 }}>{t.priority}</span>
+                {t.type && <span style={{ fontSize: 10 }}>{typeIcon[t.type]} {t.type}</span>}
+                {t.module && <span style={{ fontSize: 10, color: 'var(--text-3)', background: 'var(--bg-card)', padding: '1px 7px', borderRadius: 99 }}>📦 {t.module}</span>}
+              </div>
+              {/* Progress */}
+              {(t.progress || 0) > 0 && (
+                <div style={{ marginBottom: 8 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'var(--text-3)', marginBottom: 3 }}>
+                    <span>Progress</span><span>{t.progress}%</span>
+                  </div>
+                  <div style={{ height: 4, background: 'var(--bg-card)', borderRadius: 99, overflow: 'hidden' }}>
+                    <div style={{ height: '100%', width: `${t.progress}%`, background: 'linear-gradient(90deg,#6366F1,#8B5CF6)', borderRadius: 99 }} />
+                  </div>
+                </div>
+              )}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, color: 'var(--text-3)' }}>
+                <span>{t.assigneeName ? `👤 ${t.assigneeName}` : 'Unassigned'}</span>
+                {t.completedBy?.name && <span style={{ color: 'var(--success)' }}>✅ {t.completedBy.name}</span>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
       {showCreate && <CreateTaskModal projectId={projectId} project={project} onClose={() => setShowCreate(false)} />}
     </div>
   );

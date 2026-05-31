@@ -96,7 +96,7 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Top stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14, marginBottom: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 14, marginBottom: 24 }}>
         {[
           { label: 'Completion Rate', value: `${tasks.length > 0 ? Math.round((completedTasks.length/tasks.length)*100) : 0}%`, color: '#6366F1' },
           { label: 'Total Tasks', value: tasks.length, color: '#10B981' },
@@ -112,7 +112,7 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Audit summary */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14, marginBottom: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 14, marginBottom: 24 }}>
         {auditCards.map((card, i) => (
           <motion.div key={card.label} className="card" initial={{ opacity:0, y:10 }} animate={{ opacity:1, y:0 }} transition={{ delay: i * 0.06 }} style={{ borderTop: `3px solid ${card.color}` }}>
             <div style={{ fontSize: 12, color: 'var(--text-3)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 10 }}>{card.label}</div>
@@ -122,7 +122,7 @@ export default function AnalyticsPage() {
         ))}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 20 }}>
+      <div className="analytics-charts-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 20 }}>
         {/* Status Pie */}
         <div className="card">
           <h3 style={{ fontSize: 14, fontWeight: 700, marginBottom: 16 }}>Tasks by Status</h3>
@@ -154,7 +154,7 @@ export default function AnalyticsPage() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 20 }}>
+      <div className="analytics-charts-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 20 }}>
         <div className="card">
           <h3 style={{ fontSize: 14, fontWeight: 700, marginBottom: 16 }}>Completion Ownership</h3>
           <ResponsiveContainer width="100%" height={240}>

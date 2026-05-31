@@ -54,25 +54,34 @@ export default function KanbanPage() {
     }
   };
 
-  const handleStatusChange = async (taskId: string, newStatus: TaskStatus) => {
+  const handleStatusChange = async (taskId: string, newStatus: TaskStatus, assignSelf?: boolean) => {
     try {
       const task = tasks.find(t => t.id === taskId);
       if (!task) return;
+
+      // Build the self-assignment patch (for unassigned pending tasks)
+      const selfAssign = assignSelf && user && !task.assigneeId ? {
+        assigneeId:    user.uid,
+        assigneeName:  user.displayName || 'Unknown',
+        assigneePhoto: user.photoURL   || '',
+      } : {};
+
       await updateTask(projectId, taskId, { 
         status: newStatus, 
         progress: newStatus === 'deployed' ? 100 : newStatus === 'github_pushed' ? 100 : newStatus === 'completed' ? 100 : newStatus === 'testing' ? 75 : newStatus === 'in_progress' ? 30 : 0,
+        ...selfAssign,
         lastMovedBy: {
-          uid: user!.uid,
-          name: user!.displayName || 'Unknown User',
-          photo: user!.photoURL || '',
-          date: new Date()
+          uid:   user!.uid,
+          name:  user!.displayName || 'Unknown User',
+          photo: user!.photoURL   || '',
+          date:  new Date()
         },
         ...(newStatus === 'completed' && task.status !== 'completed' ? {
           completedBy: {
-            uid: user!.uid,
-            name: user!.displayName || 'Unknown User',
-            photo: user!.photoURL || '',
-            date: new Date(),
+            uid:   user!.uid,
+            name:  user!.displayName || 'Unknown User',
+            photo: user!.photoURL   || '',
+            date:  new Date(),
           }
         } : {}),
         ...(newStatus !== 'completed' && task.status === 'completed' ? { completedBy: null } : {})
@@ -83,7 +92,8 @@ export default function KanbanPage() {
         userPhoto: user!.photoURL||'', taskId, taskTitle: task.title,
         metadata: { from: task.status, to: newStatus },
       });
-      if (newStatus === 'deployed') toast.success(`🚀 "${task.title}" is live!`);
+      if (assignSelf && selfAssign.assigneeId) toast.success(`📌 "${task.title}" claimed & moved to ${newStatus.replace('_', ' ')}!`);
+      else if (newStatus === 'deployed') toast.success(`🚀 "${task.title}" is live!`);
       else if (newStatus === 'github_pushed') toast.success(`🐙 "${task.title}" pushed to GitHub!`);
       else if (newStatus === 'completed') toast.success(`✅ "${task.title}" completed!`);
     } catch { toast.error('Failed to update task'); }
@@ -154,7 +164,7 @@ export default function KanbanPage() {
             tasks={filteredTasks}
             projectId={projectId}
             project={project}
-            currentUser={user ? { uid: user.uid, displayName: user.displayName || '', email: user.email || '' } : undefined}
+            currentUser={user ? { uid: user.uid, displayName: user.displayName || '', email: user.email || '', photoURL: user.photoURL || '' } : undefined}
             onStatusChange={handleStatusChange}
             onDeleteTask={handleDeleteTask}
           />

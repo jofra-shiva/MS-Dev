@@ -229,8 +229,8 @@ export default function SettingsPage() {
           {isAdmin && (
             <div className="card">
               <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 16 }}>Invite Team Member</h3>
-              <form onSubmit={handleInvite} style={{ display: 'flex', gap: 10 }}>
-                <input id="invite-email-input" className="input" type="email" placeholder="colleague@company.com" value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} style={{ flex: 1 }} required />
+              <form onSubmit={handleInvite} style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }} className="invite-form-row">
+                <input id="invite-email-input" className="input" type="email" placeholder="colleague@company.com" value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} style={{ flex: 1, minWidth: 160 }} required />
                 <select className="input" value={inviteRole} onChange={e => setInviteRole(e.target.value as any)} style={{ width: 140 }}>
                   <option value="member">Member</option>
                   <option value="viewer">Viewer</option>
@@ -260,7 +260,7 @@ export default function SettingsPage() {
                     <div style={{ fontSize: 12, color: 'var(--text-3)' }}>{m.email}</div>
                   </div>
                   {isAdmin && uid !== user?.uid ? (
-                    <div style={{ display: 'flex', gap: 8 }}>
+                    <div className="member-row-actions" style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
                       <select className="input" style={{ width: 130, padding: '4px 8px', fontSize: 12 }} value={m.role} onChange={e => handleChangeRole(uid, e.target.value as UserRole)}>
                         <option value="admin">Admin</option>
                         <option value="member">Member</option>

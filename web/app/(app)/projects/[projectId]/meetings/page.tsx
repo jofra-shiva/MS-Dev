@@ -127,7 +127,7 @@ export default function MeetingsPage({ params }: { params: Promise<{ projectId: 
   return (
     <>
       <div className="max-w-5xl mx-auto pb-12 animate-fadeIn" style={{ paddingTop: '10px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+        <div className="meetings-page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
           <div>
             <h1 style={{ fontSize: 24, fontWeight: 800, color: 'var(--text-1)', marginBottom: 4 }}>Meetings & Syncs</h1>
             <p style={{ color: 'var(--text-3)', fontSize: 14 }}>Track action items and tasks assigned during meetings.</p>
@@ -159,7 +159,7 @@ export default function MeetingsPage({ params }: { params: Promise<{ projectId: 
                 background: 'var(--bg-elevated)', borderRadius: 16, padding: 24, 
                 border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-card)' 
               }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
+                <div className="meeting-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
                       <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-1)' }}>{m.name || 'Unnamed Meeting'}</h2>
@@ -434,7 +434,7 @@ function MeetingEditor({ initialData, projectMembers, onCancel, onSave, defaultL
         </p>
       )}
       
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
+      <div className="meeting-editor-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
         <div className="input-group">
           <label className="input-label" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             Meeting Name

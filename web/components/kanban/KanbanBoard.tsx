@@ -25,9 +25,9 @@ interface Props {
   tasks: Task[];
   projectId: string;
   project: Project | null;
-  onStatusChange: (taskId: string, status: TaskStatus) => void;
+  onStatusChange: (taskId: string, status: TaskStatus, assignSelf?: boolean) => void;
   onDeleteTask?: (taskId: string) => void;
-  currentUser?: { uid: string; displayName: string; email?: string };
+  currentUser?: { uid: string; displayName: string; email?: string; photoURL?: string };
 }
 
 
@@ -72,16 +72,22 @@ export default function KanbanBoard({ tasks, projectId, project, onStatusChange,
 
     if (!newStatus) return;
 
-    // Check Authorization
+    // ── Authorization ────────────────────────────────────────────────────
     const isSuperAdmin = currentUser?.email === 'shivaprakash3115@gmail.com';
     const isAdmin = isSuperAdmin || project?.members?.[currentUser?.uid || '']?.role === 'admin';
     const isAssignee = task.assigneeId === currentUser?.uid;
     const isApproved = task.approvedMovers?.includes(currentUser?.uid || '');
-    
-    // Only restrict if someone is assigned and the current user is not authorized
-    if (task.assigneeId && !isAssignee && !isApproved && !isAdmin) {
+
+    // If task is unassigned → anyone can move it; it auto-assigns to them
+    if (!task.assigneeId) {
+      onStatusChange(String(active.id), newStatus, /* assignSelf */ true);
+      return;
+    }
+
+    // Task is assigned — only assignee/admin/approved can move it
+    if (!isAssignee && !isApproved && !isAdmin) {
       setTaskToRequest(task);
-      return; // prevent the move
+      return;
     }
 
     onStatusChange(String(active.id), newStatus);

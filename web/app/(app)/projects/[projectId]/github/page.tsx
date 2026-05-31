@@ -65,7 +65,7 @@ export default function GitHubPage() {
         <p style={{ color: 'var(--text-2)', fontSize: 13, marginTop: 3 }}>Connect your repository to auto-track commits and update tasks</p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 24 }}>
+      <div className="github-main-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 24 }}>
         {/* Connection Status */}
         <div className="card">
           <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 16 }}>Repository Connection</h3>

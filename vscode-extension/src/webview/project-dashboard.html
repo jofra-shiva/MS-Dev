@@ -90,7 +90,10 @@ button:disabled{opacity:.5;cursor:not-allowed;}
 .kanban-col.drag-over{border-color:var(--accent);background:rgba(45,212,191,.05);}
 .kanban-col-header{font-weight:700;font-size:12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;}
 .kanban-count{background:var(--bg-elevated);border-radius:10px;padding:1px 7px;font-size:11px;color:var(--text-2);}
-.kanban-tasks{flex:1;min-height:60px;}
+.kanban-tasks{flex:1;min-height:60px;max-height:410px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent;padding-right:4px;}
+.kanban-tasks::-webkit-scrollbar{width:4px;}
+.kanban-tasks::-webkit-scrollbar-track{background:transparent;}
+.kanban-tasks::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
 .kanban-task{background:var(--bg-elevated);border-radius:8px;padding:10px;margin-bottom:8px;border:1px solid var(--border);font-size:12px;cursor:grab;transition:box-shadow .15s,transform .15s;user-select:none;}
 .kanban-task:hover{box-shadow:0 4px 12px rgba(0,0,0,.3);}
 .kanban-task.dragging{opacity:.4;transform:rotate(2deg);}

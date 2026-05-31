@@ -1540,3 +1540,128 @@ textarea.input { resize: vertical; min-height: 80px; }
   max-width: 300px;
   line-height: 1.5;
 }
+
+/* ============================================================
+   MOBILE RESPONSIVE — all project pages
+   Target: screens <= 640px
+   ============================================================ */
+@media (max-width: 640px) {
+
+  /* ── Task-detail grid (2-col → 1-col) ── */
+  .task-detail-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* ── Analytics / GitHub: kill hard 1fr 1fr grids ── */
+  .analytics-charts-grid,
+  .github-main-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* ── Settings: invite form row → column ── */
+  .invite-form-row {
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+  .invite-form-row select {
+    width: 100% !important;
+  }
+
+  /* ── Settings: team member row wraps ── */
+  .member-row-actions {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+  .member-row-actions select {
+    width: 100% !important;
+  }
+  .member-row-actions button {
+    width: 100% !important;
+  }
+
+  /* ── Meetings: page header → column ── */
+  .meetings-page-header {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+  }
+  .meetings-page-header > div:last-child {
+    width: 100%;
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+  .meetings-page-header button {
+    width: 100% !important;
+  }
+
+  /* ── Meetings: meeting card header → column ── */
+  .meeting-card-header {
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+
+  /* ── Meetings editor form grid → 1-col ── */
+  .meeting-editor-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .meeting-editor-grid > div[style*="gridColumn"] {
+    grid-column: 1 !important;
+  }
+
+  /* ── GitHub: main grid → 1-col ── */
+  .github-main-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* ── Tracker: hide AG Grid, show mobile cards ── */
+  .tracker-desktop-grid {
+    display: none !important;
+  }
+  .tracker-mobile-cards {
+    display: flex !important;
+  }
+
+  /* ── Tracker: header row → column ── */
+  .tracker-header-row {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+  }
+  .tracker-header-row > div:last-child {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tracker-header-row > div:last-child button {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    font-size: 12px !important;
+  }
+
+  /* ── Activity: reduce left padding so it fits ── */
+  .activity-timeline-wrap {
+    padding-left: 0 !important;
+  }
+  .activity-timeline-line {
+    left: 20px !important;
+  }
+  .activity-item-wrap {
+    gap: 10px !important;
+  }
+
+  /* ── General: stat cards 2-col ── */
+  .stat-card {
+    min-width: 0 !important;
+  }
+
+  /* ── Modal: full-width on mobile ── */
+  .modal, .modal-lg {
+    margin: 0 8px !important;
+    max-width: calc(100vw - 16px) !important;
+    border-radius: 16px !important;
+  }
+}
