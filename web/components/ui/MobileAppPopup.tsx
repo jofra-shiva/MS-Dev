@@ -28,8 +28,7 @@ export default function MobileAppPopup() {
 
   const handleDownload = () => {
     localStorage.setItem('mobileAppPopupSeen', 'true');
-    // In a real production app, this would link to the Google Play Store or trigger an APK download.
-    alert('Android App download link will be available soon!');
+    window.location.href = '/msdev.apk';
     setShow(false);
   };
 
@@ -79,13 +78,18 @@ export default function MobileAppPopup() {
               >
                 Continue in Web
               </button>
-              <button
-                onClick={handleDownload}
+              <a
+                href="/msdev.apk"
+                download
+                onClick={() => {
+                  localStorage.setItem('mobileAppPopupSeen', 'true');
+                  setShow(false);
+                }}
                 className="btn btn-primary shadow-lg"
-                style={{ flex: 1, padding: '12px 0', fontSize: 13, fontWeight: 700, borderRadius: 12, display: 'flex', justifyContent: 'center' }}
+                style={{ flex: 1, padding: '12px 0', fontSize: 13, fontWeight: 700, borderRadius: 12, display: 'flex', justifyContent: 'center', textDecoration: 'none', color: '#fff' }}
               >
                 Use Android App
-              </button>
+              </a>
             </div>
           </motion.div>
         </div>
