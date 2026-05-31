@@ -9,25 +9,6 @@ import toast from 'react-hot-toast';
 export default function LoginPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-
-  const handleEmailSignIn = async () => {
-    if (!email || !password) {
-      toast.error('Please enter email and password');
-      return;
-    }
-    setLoading(true);
-    try {
-      const { signInWithEmail } = await import('@/lib/firebase/auth');
-      await signInWithEmail(email, password);
-      router.replace('/dashboard');
-    } catch (e: any) {
-      toast.error(e.message || 'Login failed');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleGoogle = async () => {
     setLoading(true);
@@ -61,68 +42,6 @@ export default function LoginPage() {
         <p style={{ fontSize: 14, color: 'var(--text-2)', marginBottom: 40, lineHeight: 1.6 }}>
           Sign in to access your workspaces and projects.
         </p>
-
-        <form onSubmit={(e) => { e.preventDefault(); handleEmailSignIn(); }} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text-2)', marginBottom: 6 }}>Email</label>
-            <input 
-              type="email" 
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              style={{
-                width: '100%', padding: '12px 16px', borderRadius: 10,
-                background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)',
-                color: 'var(--text-1)', fontSize: 15, outline: 'none',
-                transition: 'border-color 0.2s'
-              }}
-              onFocus={(e) => e.target.style.borderColor = 'var(--accent)'}
-              onBlur={(e) => e.target.style.borderColor = 'var(--border)'}
-            />
-          </div>
-          <div>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text-2)', marginBottom: 6 }}>Password</label>
-            <input 
-              type="password" 
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              style={{
-                width: '100%', padding: '12px 16px', borderRadius: 10,
-                background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)',
-                color: 'var(--text-1)', fontSize: 15, outline: 'none',
-                transition: 'border-color 0.2s'
-              }}
-              onFocus={(e) => e.target.style.borderColor = 'var(--accent)'}
-              onBlur={(e) => e.target.style.borderColor = 'var(--border)'}
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            style={{
-              width: '100%', height: 48, marginTop: 8,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              borderRadius: 10, border: 'none',
-              background: 'var(--accent)', color: '#000',
-              fontSize: 15, fontWeight: 700,
-              cursor: loading ? 'not-allowed' : 'pointer',
-              transition: 'background 0.2s ease',
-              opacity: loading ? 0.8 : 1,
-            }}
-            onMouseEnter={e => e.currentTarget.style.background = '#14b8a6'}
-            onMouseLeave={e => e.currentTarget.style.background = 'var(--accent)'}
-          >
-            {loading ? 'Signing in...' : 'Sign In'}
-          </button>
-        </form>
-
-        <div style={{ display: 'flex', alignItems: 'center', margin: '24px 0', gap: 12 }}>
-          <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
-          <div style={{ fontSize: 12, color: 'var(--text-3)', fontWeight: 600 }}>OR</div>
-          <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
-        </div>
 
         <button
           type="button"
