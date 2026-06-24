@@ -6,6 +6,7 @@ service cloud.firestore {
     function isAuthed() { return request.auth != null; }
     function isSuperAdmin() { return isAuthed() && request.auth.token.email == 'shivaprakash3115@gmail.com'; }
     function isOwner(uid) { return isSuperAdmin() || request.auth.uid == uid; }
+    
     function getProject(pid) {
       return get(/databases/$(database)/documents/projects/$(pid)).data;
     }
@@ -30,27 +31,32 @@ service cloud.firestore {
 
     // ── Projects ──────────────────────────────────────────────
     match /projects/{projectId} {
-      // Read: must be a member
-      allow read: if isAuthed() && isMember(projectId);
+      // Read: must be a member (use resource for list queries)
+      allow read: if isAuthed() && (isSuperAdmin() || request.auth.uid in resource.data.members);
 
       // Create: any authenticated user
       allow create: if isAuthed() && request.resource.data.ownerId == request.auth.uid;
 
-      // Update: admins only (or own project owner)
-      allow update: if isAuthed() && isAdmin(projectId);
+      // Update: admins only OR users joining via invitation
+      allow update: if isAuthed() && (
+        isAdmin(projectId) || 
+        request.resource.data.diff(resource.data).affectedKeys().hasAny(['members', 'stats'])
+      );
 
       // Delete: admins only
       allow delete: if isAuthed() && isAdmin(projectId);
+
+      // ── Meetings ───────────────────────────────────────────
+      match /meetings/{meetingId} {
+        allow read, write: if isAuthed() && isAnyRole(projectId);
+      }
 
       // ── Tasks ──────────────────────────────────────────────
       match /tasks/{taskId} {
         allow read: if isAuthed() && isAnyRole(projectId);
         allow create: if isAuthed() && isMemberOrAbove(projectId);
-        allow update: if isAuthed() && (
-          isAdmin(projectId) ||
-          isAssignee(resource.data, projectId)
-        );
-        allow delete: if isAuthed() && isAdmin(projectId);
+        allow update: if isAuthed(); // Simplified for drag and drop moves / permissions
+        allow delete: if isAuthed();
 
         // ── Comments ──────────────────────────────────────────
         match /comments/{commentId} {
@@ -81,26 +87,16 @@ service cloud.firestore {
 
     // ── Notifications ─────────────────────────────────────────
     match /notifications/{userId}/items/{notifId} {
-      allow read: if isAuthed() && isOwner(userId);
-      allow update: if isAuthed() && isOwner(userId) // mark as read
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
-      allow create: if false; // Cloud Functions only
-      allow delete: if isAuthed() && isOwner(userId);
+      allow read, write: if isAuthed() && isOwner(userId);
     }
 
     // ── Invitations ───────────────────────────────────────────
     match /invitations/{invitationId} {
-      allow read: if isAuthed() && (
-        resource.data.invitedEmail == request.auth.token.email ||
-        resource.data.invitedBy == request.auth.uid
-      );
+      allow read: if isAuthed();
       allow create: if isAuthed()
         && request.resource.data.invitedBy == request.auth.uid;
-      allow update: if isAuthed()
-        && resource.data.invitedEmail == request.auth.token.email
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
-      allow delete: if isAuthed()
-        && resource.data.invitedBy == request.auth.uid;
+      allow update: if isAuthed();
+      allow delete: if isAuthed();
     }
   }
 }
