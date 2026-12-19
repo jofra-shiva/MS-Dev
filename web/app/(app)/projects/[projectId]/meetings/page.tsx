@@ -45,7 +45,7 @@ export default function MeetingsPage({ params }: { params: Promise<{ projectId: 
 
   if (!project) return <div className="p-8 text-center" style={{ color: 'var(--text-3)' }}>Loading meetings...</div>;
 
-  const members = Object.entries(project.members || {});
+  const members = Object.entries(project.members || {}).filter(([, m]) => m !== null && m !== undefined);
   
   const sortedMeetings = [...meetings].sort((a, b) => b.date.getTime() - a.date.getTime());
   const lastMeetingName = sortedMeetings.length > 0 ? sortedMeetings[0].name : '';

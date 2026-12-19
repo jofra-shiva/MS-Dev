@@ -10,3 +10,7 @@ whatsapp-service/
 # OS / editor junk
 .DS_Store
 Thumbs.db
+
+# Secrets & local env files
+.env*
+**/*firebase-adminsdk*.json

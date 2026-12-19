@@ -83,13 +83,13 @@ export default function CreateTaskModal({ projectId, project, onClose, preselect
     return () => unsubMeetings();
   }, [project, projectId]);
 
-  const members = Object.entries(project?.members || {});
+  const members = Object.entries(project?.members || {}).filter(([, m]) => m !== null && m !== undefined);
 
   const handleAIAnalyze = async () => {
     if (!aiMessage.trim() && screenshots.length === 0) return;
     setAiLoading(true);
 
-    const membersList = Object.entries(project?.members || {}).map(([uid, m]: any) => ({
+    const membersList = members.map(([uid, m]: any) => ({
       uid, name: m.displayName, role: m.role,
     }));
 
@@ -100,11 +100,17 @@ export default function CreateTaskModal({ projectId, project, onClose, preselect
     }));
 
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (user) {
+        const idToken = await user.getIdToken();
+        headers.Authorization = `Bearer ${idToken}`;
+      }
       const res = await fetch('/api/ai-task', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           message: aiMessage || 'Create task from screenshot',
+          client: 'web',
           projectContext: { members: membersList, modules: projectModules, meetings: meetingContext },
         }),
       });

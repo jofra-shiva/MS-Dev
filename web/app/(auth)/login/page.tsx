@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { signInWithGoogle } from '@/lib/firebase/auth';
@@ -78,6 +79,20 @@ export default function LoginPage() {
 
         <div style={{ marginTop: 32, fontSize: 12, color: 'var(--text-3)' }}>
           By continuing, you agree to our Terms of Service and Privacy Policy.
+        </div>
+
+        <div style={{ marginTop: 20 }}>
+          <Link
+            href="/"
+            style={{
+              fontSize: 13,
+              fontWeight: 600,
+              color: 'var(--text-2)',
+              textDecoration: 'none',
+            }}
+          >
+            ← Back to Home
+          </Link>
         </div>
       </motion.div>
     </div>

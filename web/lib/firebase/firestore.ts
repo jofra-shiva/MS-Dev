@@ -19,9 +19,52 @@ import {
   arrayRemove,
   Unsubscribe,
 } from 'firebase/firestore';
-import { db } from './config';
+import { auth, db } from './config';
 import { Project, Task, ActivityLog, ActivityType, Comment } from '@/types';
 import { sendProjectSystemMessage } from './chat';
+
+function toIsoDate(value: unknown): string | null {
+  if (!value) return null;
+  if (typeof value === 'string') return value;
+  if (value instanceof Date) return value.toISOString();
+  if (typeof (value as { toDate?: () => Date }).toDate === 'function') {
+    return (value as { toDate: () => Date }).toDate().toISOString();
+  }
+  return null;
+}
+
+/**
+ * Non-blocking fire-and-forget notification trigger.
+ * Never passes recipient emails from the client and never blocks task creation/updates
+ * if the email provider is temporarily unavailable or unconfigured.
+ */
+function triggerTaskEmailEvent(payload: {
+  projectId: string;
+  taskId: string;
+  event: 'created' | 'reassigned' | 'due_date_changed' | 'completed' | 'approved' | 'overdue';
+  previousAssigneeId?: string | null;
+  previousDueDate?: string | null;
+  eventNonce?: string;
+}) {
+  if (typeof window === 'undefined') return;
+  (async () => {
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      const currentUser = auth?.currentUser;
+      if (currentUser) {
+        const token = await currentUser.getIdToken();
+        headers.Authorization = `Bearer ${token}`;
+      }
+      await fetch('/api/notifications/task-event', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload),
+      });
+    } catch (err) {
+      console.warn('[TaskEmail] Background notification dispatch skipped:', err);
+    }
+  })();
+}
 
 // ─────────────────────────────────────────────
 // PROJECTS
@@ -64,6 +107,48 @@ export const updateProject = async (projectId: string, data: Partial<Project>) =
   });
 };
 
+export const deleteProject = async (projectId: string) => {
+  // Delete subcollections BEFORE deleting the project doc so Firestore rules
+  // that call getProject(projectId) can still authorize the cleanup.
+  const tasksSnap = await getDocs(collection(db, `projects/${projectId}/tasks`));
+  for (const taskDoc of tasksSnap.docs) {
+    try {
+      const commentsSnap = await getDocs(
+        collection(db, `projects/${projectId}/tasks/${taskDoc.id}/comments`)
+      );
+      for (const commentDoc of commentsSnap.docs) {
+        await deleteDoc(commentDoc.ref).catch(() => {});
+      }
+    } catch {
+      // Ignore comment cleanup failures (e.g. non-author comments)
+    }
+    await deleteDoc(taskDoc.ref).catch(() => {});
+  }
+
+  try {
+    const meetingsSnap = await getDocs(collection(db, `projects/${projectId}/meetings`));
+    for (const meetingDoc of meetingsSnap.docs) {
+      await deleteDoc(meetingDoc.ref).catch(() => {});
+    }
+  } catch {
+    // Non-critical cleanup
+  }
+
+  try {
+    const invitesSnap = await getDocs(
+      query(collection(db, 'invitations'), where('projectId', '==', projectId))
+    );
+    for (const inviteDoc of invitesSnap.docs) {
+      await deleteDoc(inviteDoc.ref).catch(() => {});
+    }
+  } catch {
+    // Non-critical cleanup
+  }
+
+  // Delete the project document itself (activity & github_events remain immutable per rules).
+  await deleteDoc(doc(db, 'projects', projectId));
+};
+
 export const addCustomModule = async (projectId: string, moduleName: string) => {
   await updateDoc(doc(db, 'projects', projectId), {
     customModules: arrayUnion(moduleName),
@@ -74,9 +159,15 @@ export const subscribeToProject = (
   projectId: string,
   callback: (project: Project) => void
 ): Unsubscribe => {
-  return onSnapshot(doc(db, 'projects', projectId), (snap) => {
-    if (snap.exists()) callback({ ...snap.data(), id: snap.id } as Project);
-  });
+  return onSnapshot(
+    doc(db, 'projects', projectId),
+    (snap) => {
+      if (snap.exists()) callback({ ...snap.data(), id: snap.id } as Project);
+    },
+    (err) => {
+      console.warn(`[Firestore] Unable to subscribe to project ${projectId}:`, err.code, err.message);
+    }
+  );
 };
 
 export const subscribeToUserProjects = (
@@ -86,18 +177,32 @@ export const subscribeToUserProjects = (
 ): Unsubscribe => {
   if (email === 'shivaprakash3115@gmail.com') {
     const q = query(collection(db, 'projects'));
-    return onSnapshot(q, (snap) => {
-      callback(snap.docs.map((d) => ({ ...d.data(), id: d.id } as Project)));
-    });
+    return onSnapshot(
+      q,
+      (snap) => {
+        callback(snap.docs.map((d) => ({ ...d.data(), id: d.id } as Project)));
+      },
+      (err) => {
+        console.warn('[Firestore] Unable to subscribe to all projects:', err.code, err.message);
+        callback([]);
+      }
+    );
   }
 
   const q = query(
     collection(db, 'projects'),
-    where(`members.${userId}.role`, 'in', ['admin', 'member', 'viewer'])
+    where(`members.${userId}.role`, 'in', ['admin', 'member', 'viewer', 'task_assigner'])
   );
-  return onSnapshot(q, (snap) => {
-    callback(snap.docs.map((d) => ({ ...d.data(), id: d.id } as Project)));
-  });
+  return onSnapshot(
+    q,
+    (snap) => {
+      callback(snap.docs.map((d) => ({ ...d.data(), id: d.id } as Project)));
+    },
+    (err) => {
+      console.warn('[Firestore] Unable to subscribe to user projects:', err.code, err.message);
+      callback([]);
+    }
+  );
 };
 
 // ─────────────────────────────────────────────
@@ -167,6 +272,13 @@ export async function createTask(projectId: string, data: Omit<Task, 'id' | 'pro
     );
   }
 
+  // Trigger automated email notifications (assignee + creator confirmation) without blocking task creation
+  triggerTaskEmailEvent({
+    projectId,
+    taskId,
+    event: 'created',
+  });
+
   return taskId;
 }
 
@@ -202,6 +314,14 @@ export const updateTask = async (
         { taskId, title: data.title || oldTask.title, from: oldTask.status, to: data.status },
         actorId
       );
+
+      if (data.status === 'completed' || data.status === 'deployed') {
+        triggerTaskEmailEvent({
+          projectId,
+          taskId,
+          event: 'completed',
+        });
+      }
     }
     
     if (data.assigneeId !== undefined && oldTask.assigneeId !== data.assigneeId) {
@@ -213,6 +333,26 @@ export const updateTask = async (
           { taskId, title: data.title || oldTask.title, assigneeId: data.assigneeId, assigneeName: data.assigneeName },
           data.lastMovedBy?.uid
         );
+      }
+
+      triggerTaskEmailEvent({
+        projectId,
+        taskId,
+        event: 'reassigned',
+        previousAssigneeId: oldTask.assigneeId || null,
+      });
+    }
+
+    if (data.dueDate !== undefined) {
+      const prevDue = toIsoDate(oldTask.dueDate);
+      const nextDue = toIsoDate(data.dueDate);
+      if (prevDue !== nextDue) {
+        triggerTaskEmailEvent({
+          projectId,
+          taskId,
+          event: 'due_date_changed',
+          previousDueDate: prevDue,
+        });
       }
     }
   }
@@ -240,9 +380,16 @@ export const subscribeToTasks = (
     collection(db, `projects/${projectId}/tasks`),
     orderBy('createdAt', 'desc')
   );
-  return onSnapshot(q, (snap) => {
-    callback(snap.docs.map((d) => ({ ...d.data(), id: d.id } as Task)));
-  });
+  return onSnapshot(
+    q,
+    (snap) => {
+      callback(snap.docs.map((d) => ({ ...d.data(), id: d.id } as Task)));
+    },
+    (err) => {
+      console.warn(`[Firestore] Unable to subscribe to tasks for project ${projectId}:`, err.code, err.message);
+      callback([]);
+    }
+  );
 };
 
 export const requestTaskMovePermission = async (
@@ -318,6 +465,12 @@ export const approveTaskMovePermission = async (
     projectId,
     taskId
   });
+
+  triggerTaskEmailEvent({
+    projectId,
+    taskId,
+    event: 'approved',
+  });
 };
 
 export const declineTaskMovePermission = async (
@@ -375,9 +528,16 @@ export const subscribeToComments = (
     collection(db, `projects/${projectId}/tasks/${taskId}/comments`),
     orderBy('createdAt', 'asc')
   );
-  return onSnapshot(q, (snap) => {
-    callback(snap.docs.map((d) => ({ ...d.data(), id: d.id } as Comment)));
-  });
+  return onSnapshot(
+    q,
+    (snap) => {
+      callback(snap.docs.map((d) => ({ ...d.data(), id: d.id } as Comment)));
+    },
+    (err) => {
+      console.warn(`[Firestore] Unable to subscribe to comments for task ${taskId}:`, err.code, err.message);
+      callback([]);
+    }
+  );
 };
 
 // ─────────────────────────────────────────────
@@ -404,9 +564,16 @@ export const subscribeToActivity = (
     orderBy('createdAt', 'desc'),
     limit(maxItems)
   );
-  return onSnapshot(q, (snap) => {
-    callback(snap.docs.map((d) => ({ ...d.data(), id: d.id } as ActivityLog)));
-  });
+  return onSnapshot(
+    q,
+    (snap) => {
+      callback(snap.docs.map((d) => ({ ...d.data(), id: d.id } as ActivityLog)));
+    },
+    (err) => {
+      console.warn(`[Firestore] Unable to subscribe to activity for project ${projectId}:`, err.code, err.message);
+      callback([]);
+    }
+  );
 };
 
 // ─────────────────────────────────────────────
@@ -462,9 +629,16 @@ export const subscribeToNotifications = (
     orderBy('createdAt', 'desc'),
     limit(30)
   );
-  return onSnapshot(q, (snap) => {
-    callback(snap.docs.map((d) => ({ ...d.data(), id: d.id })));
-  });
+  return onSnapshot(
+    q,
+    (snap) => {
+      callback(snap.docs.map((d) => ({ ...d.data(), id: d.id })));
+    },
+    (err) => {
+      console.warn(`[Firestore] Unable to subscribe to notifications for user ${userId}:`, err.code, err.message);
+      callback([]);
+    }
+  );
 };
 
 export const markNotificationRead = async (userId: string, notifId: string) => {
@@ -526,9 +700,16 @@ export const subscribeToMyInvitations = (
     where('invitedEmail', '==', email),
     where('status', '==', 'pending')
   );
-  return onSnapshot(q, (snap) => {
-    callback(snap.docs.map((d) => ({ ...d.data(), id: d.id })));
-  });
+  return onSnapshot(
+    q,
+    (snap) => {
+      callback(snap.docs.map((d) => ({ ...d.data(), id: d.id })));
+    },
+    (err) => {
+      console.warn('[Firestore] Unable to subscribe to invitations:', err.code, err.message);
+      callback([]);
+    }
+  );
 };
 
 export const getPendingInvitations = async (email: string) => {
@@ -635,20 +816,27 @@ export async function deleteMeeting(projectId: string, meetingId: string) {
 
 export function subscribeToMeetings(projectId: string, callback: (meetings: import('@/types').Meeting[]) => void) {
   const q = query(collection(db, 'projects', projectId, 'meetings'), orderBy('date', 'desc'));
-  return onSnapshot(q, (snap) => {
-    const res: import('@/types').Meeting[] = [];
-    snap.forEach(d => {
-      const data = d.data();
-      res.push({
-        ...data,
-        date: data.date?.toDate() || new Date(),
-        createdAt: data.createdAt?.toDate() || new Date(),
-        updatedAt: data.updatedAt?.toDate() || new Date(),
-        endedAt: data.endedAt ? (typeof data.endedAt === 'string' ? new Date(data.endedAt) : data.endedAt.toDate()) : undefined,
-      } as import('@/types').Meeting);
-    });
-    callback(res);
-  });
+  return onSnapshot(
+    q,
+    (snap) => {
+      const res: import('@/types').Meeting[] = [];
+      snap.forEach(d => {
+        const data = d.data();
+        res.push({
+          ...data,
+          date: data.date?.toDate() || new Date(),
+          createdAt: data.createdAt?.toDate() || new Date(),
+          updatedAt: data.updatedAt?.toDate() || new Date(),
+          endedAt: data.endedAt ? (typeof data.endedAt === 'string' ? new Date(data.endedAt) : data.endedAt.toDate()) : undefined,
+        } as import('@/types').Meeting);
+      });
+      callback(res);
+    },
+    (err) => {
+      console.warn(`[Firestore] Unable to subscribe to meetings for project ${projectId}:`, err.code, err.message);
+      callback([]);
+    }
+  );
 }
 
 export async function endMeetingGlobally(projectId: string, meetingId: string) {

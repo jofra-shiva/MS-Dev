@@ -230,14 +230,16 @@ export const syncProjectGroupChats = async (projects: Project[]) => {
     const chatRef = doc(db, 'chats', chatId);
     const snap = await getDoc(chatRef);
     
-    const memberUids = Object.keys(project.members).filter(uid => project.members[uid] !== null);
+    const memberUids = Object.keys(project.members).filter(
+      (uid) => project.members[uid] !== null && project.members[uid] !== undefined
+    );
     const participantDetails: Record<string, any> = {};
     for (const uid of memberUids) {
       const m = project.members[uid];
       participantDetails[uid] = {
-        displayName: m.displayName,
-        photoURL: m.photoURL,
-        email: m.email
+        displayName: m?.displayName || m?.email || 'Member',
+        photoURL: m?.photoURL || '',
+        email: m?.email || ''
       };
     }
 
@@ -269,27 +271,36 @@ export const subscribeToUserChats = (
   userId: string,
   callback: (chats: Chat[]) => void
 ): Unsubscribe => {
+  // Query without orderBy to avoid requiring a composite index; sort client-side instead.
   const q = query(
     collection(db, 'chats'),
-    where('participants', 'array-contains', userId),
-    orderBy('updatedAt', 'desc')
+    where('participants', 'array-contains', userId)
   );
 
-  return onSnapshot(q, (snap) => {
-    callback(snap.docs.map(d => {
-      const data = d.data();
-      return {
-        ...data,
-        id: d.id,
-        createdAt: data.createdAt?.toDate?.() || new Date(),
-        updatedAt: data.updatedAt?.toDate?.() || new Date(),
-        lastMessage: data.lastMessage ? {
-          ...data.lastMessage,
-          createdAt: data.lastMessage.createdAt?.toDate?.() || new Date()
-        } : undefined
-      } as Chat;
-    }));
-  });
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs.map(d => {
+        const data = d.data();
+        return {
+          ...data,
+          id: d.id,
+          createdAt: data.createdAt?.toDate?.() || new Date(),
+          updatedAt: data.updatedAt?.toDate?.() || new Date(),
+          lastMessage: data.lastMessage ? {
+            ...data.lastMessage,
+            createdAt: data.lastMessage.createdAt?.toDate?.() || new Date()
+          } : undefined
+        } as Chat;
+      });
+      list.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+      callback(list);
+    },
+    (err) => {
+      console.warn('[Firestore] Unable to subscribe to chats:', err.code, err.message);
+      callback([]);
+    }
+  );
 };
 
 export const subscribeToChatMessages = (
@@ -301,16 +312,23 @@ export const subscribeToChatMessages = (
     orderBy('createdAt', 'asc')
   );
 
-  return onSnapshot(q, (snap) => {
-    callback(snap.docs.map(d => {
-      const data = d.data();
-      return {
-        ...data,
-        id: d.id,
-        createdAt: data.createdAt?.toDate?.() || new Date()
-      } as ChatMessage;
-    }));
-  });
+  return onSnapshot(
+    q,
+    (snap) => {
+      callback(snap.docs.map(d => {
+        const data = d.data();
+        return {
+          ...data,
+          id: d.id,
+          createdAt: data.createdAt?.toDate?.() || new Date()
+        } as ChatMessage;
+      }));
+    },
+    (err) => {
+      console.warn(`[Firestore] Unable to subscribe to messages for chat ${chatId}:`, err.code, err.message);
+      callback([]);
+    }
+  );
 };
 
 // ─── Meeting Tracking ───────────────────────────────────────────────────────

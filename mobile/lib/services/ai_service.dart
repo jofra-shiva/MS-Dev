@@ -1,54 +1,68 @@
 import 'dart:convert';
-import 'package:google_generative_ai/google_generative_ai.dart';
+import 'dart:io';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class AiService {
-  // TODO: Replace with your actual Gemini API Key when ready for production!
-  static const _apiKey = 'PLACEHOLDER_API_KEY';
-  
-  static Future<Map<String, dynamic>> analyzeTask(String prompt, Map<String, dynamic> projectContext) async {
-    if (_apiKey == 'PLACEHOLDER_API_KEY') {
-      // Mock response since no API key is provided yet
-      await Future.delayed(const Duration(seconds: 2));
-      return {
-        'title': 'Mock Task: $prompt',
-        'description': 'This is an AI-generated mock description for the task: $prompt. To get real AI results, please put a valid Gemini API Key in ai_service.dart.',
-        'taskType': 'improvement',
-        'priority': 'high',
-        'status': 'pending',
-        'module': 'General',
-        'tags': ['ai', 'generated'],
-      };
+  // Non-secret backend URL configured via:
+  // flutter run --dart-define=API_BASE_URL=https://your-msdev-domain.vercel.app
+  // Zero AI provider API keys are stored in the mobile client.
+  static const String _apiBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://localhost:3000',
+  );
+
+  static Future<Map<String, dynamic>> analyzeTask(
+    String prompt,
+    Map<String, dynamic> projectContext,
+  ) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      throw Exception('Please sign in to use AI task creation.');
     }
 
-    try {
-      final model = GenerativeModel(
-        model: 'gemini-1.5-flash',
-        apiKey: _apiKey,
-      );
-      
-      final sysPrompt = '''You are an expert project manager. Extract a structured task from the user's natural language input.
-The input may be in Tanglish, Tamil, English, or a mix.
-Return ONLY raw JSON with the following schema:
-{
-  "title": "Short descriptive title",
-  "description": "Detailed description in professional English",
-  "taskType": "bug" | "feature" | "improvement",
-  "priority": "low" | "medium" | "high" | "urgent",
-  "status": "pending",
-  "module": "Guessed category/module (e.g. Authentication, UI, Backend)",
-  "tags": ["tag1", "tag2"]
-}
-No markdown formatting, just raw JSON.''';
+    final idToken = await user.getIdToken();
+    if (idToken == null || idToken.isEmpty) {
+      throw Exception('Unable to verify your session. Please sign in again.');
+    }
 
-      final content = [Content.text('$sysPrompt\n\nUser Input: $prompt\nContext: $projectContext')];
-      final response = await model.generateContent(content);
-      
-      final text = response.text ?? '{}';
-      // Clean up potential markdown formatting
-      final cleanJson = text.replaceAll('```json', '').replaceAll('```', '').trim();
-      return jsonDecode(cleanJson);
-    } catch (e) {
-      throw Exception('Failed to analyze task: $e');
+    final normalizedBase = _apiBaseUrl.endsWith('/')
+        ? _apiBaseUrl.substring(0, _apiBaseUrl.length - 1)
+        : _apiBaseUrl;
+    final uri = Uri.parse('$normalizedBase/api/ai-task');
+
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+    try {
+      final request = await client.postUrl(uri);
+      request.headers.contentType = ContentType.json;
+      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $idToken');
+
+      final payload = jsonEncode({
+        'message': prompt.trim(),
+        'client': 'mobile',
+        'projectContext': projectContext,
+      });
+      request.add(utf8.encode(payload));
+
+      final response = await request.close().timeout(const Duration(seconds: 30));
+      final body = await response.transform(utf8.decoder).join();
+      final decoded = body.isNotEmpty ? jsonDecode(body) : <String, dynamic>{};
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        final msg = decoded is Map && decoded['error'] is String
+            ? decoded['error'] as String
+            : 'AI service failed (${response.statusCode})';
+        throw Exception(msg);
+      }
+
+      if (decoded is Map && decoded['task'] is Map) {
+        return Map<String, dynamic>.from(decoded['task'] as Map);
+      }
+
+      throw Exception('Unexpected AI response format.');
+    } on SocketException {
+      throw Exception('Unable to reach the MSDev AI server. Check your connection.');
+    } finally {
+      client.close(force: false);
     }
   }
 }

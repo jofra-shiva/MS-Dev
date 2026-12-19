@@ -8,7 +8,15 @@ import {
   User,
 } from 'firebase/auth';
 import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
-import { auth, db, googleProvider } from './config';
+import { auth, db, googleProvider, isFirebaseConfigured } from './config';
+
+const assertFirebaseConfigured = () => {
+  if (!isFirebaseConfigured || !auth || !db) {
+    throw new Error(
+      'Firebase is not configured. Add NEXT_PUBLIC_FIREBASE_* values to web/.env.local and restart the dev server.'
+    );
+  }
+};
 
 // ─────────────────────────────────────────────
 // Create or update user document in Firestore
@@ -38,6 +46,7 @@ export const upsertUserDocument = async (user: User) => {
 // Google Sign-In
 // ─────────────────────────────────────────────
 export const signInWithGoogle = async () => {
+  assertFirebaseConfigured();
   const result = await signInWithPopup(auth, googleProvider);
   await upsertUserDocument(result.user);
   return result.user;
@@ -47,6 +56,7 @@ export const signInWithGoogle = async () => {
 // Email / Password Auth
 // ─────────────────────────────────────────────
 export const signInWithEmail = async (email: string, password: string) => {
+  assertFirebaseConfigured();
   const result = await signInWithEmailAndPassword(auth, email, password);
   await upsertUserDocument(result.user);
   return result.user;
@@ -57,6 +67,7 @@ export const registerWithEmail = async (
   password: string,
   displayName: string
 ) => {
+  assertFirebaseConfigured();
   const result = await createUserWithEmailAndPassword(auth, email, password);
   await updateProfile(result.user, { displayName });
   await upsertUserDocument(result.user);
@@ -66,10 +77,15 @@ export const registerWithEmail = async (
 // ─────────────────────────────────────────────
 // Sign Out
 // ─────────────────────────────────────────────
-export const signOutUser = () => signOut(auth);
+export const signOutUser = () => (auth ? signOut(auth) : Promise.resolve());
 
 // ─────────────────────────────────────────────
 // Auth state observer
 // ─────────────────────────────────────────────
-export const onAuthChange = (callback: (user: User | null) => void) =>
-  onAuthStateChanged(auth, callback);
+export const onAuthChange = (callback: (user: User | null) => void) => {
+  if (!isFirebaseConfigured || !auth) {
+    callback(null);
+    return () => {};
+  }
+  return onAuthStateChanged(auth, callback);
+};

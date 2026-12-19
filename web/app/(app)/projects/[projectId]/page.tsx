@@ -34,7 +34,7 @@ export default function ProjectOverviewPage() {
     completed: tasks.filter(t => t.status==='completed'),
   };
 
-  const members = Object.entries(project.members || {});
+  const members = Object.entries(project.members || {}).filter(([, m]) => m !== null && m !== undefined);
 
   return (
     <div className="animate-fadeIn">
@@ -127,9 +127,9 @@ export default function ProjectOverviewPage() {
             </div>
             {members.map(([uid, m]: any) => (
               <div key={uid} style={{ display:'flex', alignItems:'center', gap:10, padding:'8px 0', borderBottom:'1px solid var(--border-subtle)' }}>
-                {m.photoURL
+                {m?.photoURL
                   ? <img src={m.photoURL} className="avatar" alt="" />
-                  : <div className="avatar-placeholder">{m.displayName?.slice(0,2).toUpperCase()}</div>
+                  : <div className="avatar-placeholder">{m?.displayName?.slice(0,2).toUpperCase() || '?'}</div>
                 }
                 <div style={{ flex:1, overflow:'hidden' }}>
                   <div style={{ fontSize:13, fontWeight:600 }} className="truncate-1">{m.displayName}</div>

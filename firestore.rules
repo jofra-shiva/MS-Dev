@@ -17,8 +17,8 @@ service cloud.firestore {
       return getProject(pid).members.get(request.auth.uid, {}).get('role', null);
     }
     function isAdmin(pid) { return isSuperAdmin() || getRole(pid) == 'admin'; }
-    function isMemberOrAbove(pid) { return isSuperAdmin() || getRole(pid) in ['admin', 'member']; }
-    function isAnyRole(pid) { return isSuperAdmin() || getRole(pid) in ['admin', 'member', 'viewer']; }
+    function isMemberOrAbove(pid) { return isSuperAdmin() || getRole(pid) in ['admin', 'member', 'task_assigner']; }
+    function isAnyRole(pid) { return isSuperAdmin() || getRole(pid) in ['admin', 'member', 'task_assigner', 'viewer']; }
     function isAssignee(task, pid) {
       return task.assigneeId == request.auth.uid && isMemberOrAbove(pid);
     }
@@ -32,7 +32,10 @@ service cloud.firestore {
     // ── Projects ──────────────────────────────────────────────
     match /projects/{projectId} {
       // Access strictly limited to participants, or SuperAdmin
-      allow read: if isSuperAdmin() || (isAuthed() && (request.auth.uid in resource.data.members));
+      allow read: if isSuperAdmin() || (isAuthed() && (
+        request.auth.uid in resource.data.members ||
+        resource.data.members.get(request.auth.uid, {}).get('role', null) in ['admin', 'member', 'viewer', 'task_assigner']
+      ));
 
       // Create: any authenticated user
       allow create: if isAuthed();
@@ -83,6 +86,55 @@ service cloud.firestore {
         allow read: if isAuthed() && isAnyRole(projectId);
         allow write: if false; // Cloud Functions only
       }
+
+      // ── MSDev 2.0 Client Portal Subcollections ─────────────
+      // Direct client-SDK writes are disabled; all mutations go through
+      // validated Next.js API routes using the Firebase Admin SDK.
+      match /milestones/{milestoneId} {
+        allow read: if isAuthed() && isAnyRole(projectId);
+        allow write: if false;
+      }
+
+      match /progress_updates/{updateId} {
+        allow read: if isAuthed() && isAnyRole(projectId);
+        allow write: if false;
+      }
+
+      match /project_deliverables/{deliverableId} {
+        allow read: if isAuthed() && isAnyRole(projectId);
+        allow write: if false;
+      }
+    }
+
+    // ── Clients (Admin SDK only for mutations; Admin read only) ──
+    match /clients/{clientId} {
+      allow read: if isSuperAdmin();
+      allow write: if false;
+
+      // Payment records are strictly Admin-only via Admin SDK API routes
+      match /payments/{paymentId} {
+        allow read, write: if false;
+      }
+    }
+
+    // ── Client Access Tokens (strictly Admin SDK only — hashes never exposed) ──
+    match /client_access_tokens/{tokenId} {
+      allow read, write: if false;
+    }
+
+    // ── Audit Logs (strictly immutable, Admin SDK only) ──────────
+    match /audit_logs/{logId} {
+      allow read, write: if false;
+    }
+
+    // ── Task Email Notification Logs (strictly Admin SDK only) ───
+    match /task_email_logs/{logId} {
+      allow read, write: if false;
+    }
+
+    // ── AI Usage & Error Logs (strictly Admin SDK only) ──────────
+    match /ai_usage_logs/{logId} {
+      allow read, write: if false;
     }
 
     // ── Notifications ─────────────────────────────────────────
@@ -97,6 +149,23 @@ service cloud.firestore {
         && request.resource.data.invitedBy == request.auth.uid;
       allow update: if isAuthed();
       allow delete: if isAuthed();
+    }
+
+    // ── Chats & Messages ──────────────────────────────────────
+    match /chats/{chatId} {
+      allow read: if isAuthed() && request.auth.uid in resource.data.participants;
+      allow create: if isAuthed() && request.auth.uid in request.resource.data.participants;
+      allow update: if isAuthed() && request.auth.uid in resource.data.participants;
+      allow delete: if isSuperAdmin();
+
+      match /messages/{messageId} {
+        allow read, create, update: if isAuthed() &&
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+        allow delete: if isAuthed() && (
+          isSuperAdmin() ||
+          resource.data.senderId == request.auth.uid
+        );
+      }
     }
   }
 }

@@ -13,6 +13,7 @@ const PROJECT_TABS = [
   { key: 'activity', label: 'Activity', icon: '⚡', path: '/activity' },
   { key: 'meetings', label: 'Meetings', icon: '📅', path: '/meetings' },
   { key: 'github', label: 'GitHub', icon: '🔗', path: '/github' },
+  { key: 'client-portal', label: 'Client Portal', icon: '🔐', path: '/client-portal' },
   { key: 'settings', label: 'Settings', icon: '⚙️', path: '/settings' },
 ];
 

@@ -112,10 +112,10 @@ export default function ProjectsPage() {
                       <span>⚡ {pCommits || p.stats?.totalCommits || 0} commits</span>
                     </div>
                     <div style={{ display:'flex', marginLeft:'auto' }}>
-                      {Object.entries(p.members||{}).slice(0,4).map(([uid, m]: any) => (
-                        m.photoURL
+                      {Object.entries(p.members||{}).filter(([, m]) => Boolean(m)).slice(0,4).map(([uid, m]: any) => (
+                        m?.photoURL
                           ? <img key={uid} src={m.photoURL} title={m.displayName} className="avatar avatar-sm" style={{ marginLeft:-6, border:'2px solid var(--bg-card)' }} />
-                          : <div key={uid} title={m.displayName} className="avatar-placeholder" style={{ width:24, height:24, fontSize:9, marginLeft:-6, border:'2px solid var(--bg-card)' }}>{m.displayName?.slice(0,2).toUpperCase()}</div>
+                          : <div key={uid} title={m?.displayName || 'Member'} className="avatar-placeholder" style={{ width:24, height:24, fontSize:9, marginLeft:-6, border:'2px solid var(--bg-card)' }}>{m?.displayName?.slice(0,2).toUpperCase() || '?'}</div>
                       ))}
                     </div>
                   </div>

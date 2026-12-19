@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
-import { subscribeToProject, updateProject, inviteMember } from '@/lib/firebase/firestore';
+import { useParams, useRouter } from 'next/navigation';
+import { subscribeToProject, updateProject, deleteProject, inviteMember } from '@/lib/firebase/firestore';
 import { Project, UserRole } from '@/types';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { doc, updateDoc, collection, query, where, getDocs, deleteDoc } from 'firebase/firestore';
@@ -11,6 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 export default function SettingsPage() {
   const { projectId } = useParams<{ projectId: string }>();
+  const router = useRouter();
   const { user } = useAuth();
   const [project, setProject] = useState<Project | null>(null);
   const [name, setName] = useState('');
@@ -22,6 +23,9 @@ export default function SettingsPage() {
   const [inviting, setInviting] = useState(false);
   const [isEditingGeneral, setIsEditingGeneral] = useState(false);
   const [memberToRemove, setMemberToRemove] = useState<{ uid: string; name: string } | null>(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteConfirmName, setDeleteConfirmName] = useState('');
+  const [deletingProject, setDeletingProject] = useState(false);
 
   useEffect(() => {
     return subscribeToProject(projectId, p => {
@@ -133,6 +137,21 @@ export default function SettingsPage() {
     } catch { toast.error('Failed to update role'); }
   };
 
+  const confirmDeleteProject = async () => {
+    if (!project || deleteConfirmName.trim() !== project.name) return;
+    setDeletingProject(true);
+    try {
+      await deleteProject(projectId);
+      toast.success(`Project "${project.name}" deleted`);
+      setShowDeleteModal(false);
+      router.replace('/projects');
+    } catch (e: any) {
+      console.error('Failed to delete project:', e);
+      toast.error(e?.message || 'Failed to delete project');
+      setDeletingProject(false);
+    }
+  };
+
   if (!project) return null;
   const members = Object.entries(project.members || {}).filter(([_, m]) => m !== null && m !== undefined);
 
@@ -215,8 +234,12 @@ export default function SettingsPage() {
           {isAdmin && (
             <div className="card" style={{ border: '1px solid rgba(239,68,68,0.2)', background: 'rgba(239,68,68,0.03)' }}>
               <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--danger)', marginBottom: 12 }}>⚠️ Danger Zone</h3>
-              <p style={{ fontSize: 13, color: 'var(--text-2)', marginBottom: 14 }}>Deleting a project is permanent and cannot be undone. All tasks, activity, and data will be lost.</p>
-              <button className="btn btn-danger" onClick={() => toast.error('Delete functionality requires additional confirmation — contact support.')}>
+              <p style={{ fontSize: 13, color: 'var(--text-2)', marginBottom: 14 }}>Deleting a project is permanent and cannot be undone. All tasks, meetings, and invitations will be removed.</p>
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={() => { setDeleteConfirmName(''); setShowDeleteModal(true); }}
+              >
                 Delete Project
               </button>
             </div>
@@ -296,6 +319,56 @@ export default function SettingsPage() {
                 <button className="btn btn-secondary" onClick={() => setMemberToRemove(null)}>Cancel</button>
                 <button className="btn" style={{ background: 'var(--danger)', color: 'white', border: 'none' }} onClick={confirmRemoveMember}>
                   Remove
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showDeleteModal && (
+          <div className="modal-overlay" style={{ zIndex: 9999 }}>
+            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.15 }} className="modal" style={{ maxWidth: 440, padding: 24 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+                <div style={{ background: 'rgba(239, 68, 68, 0.1)', color: 'var(--danger)', padding: 10, borderRadius: '50%' }}>
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                </div>
+                <h3 style={{ fontSize: 18, fontWeight: 700, margin: 0, color: 'var(--danger)' }}>Delete Project?</h3>
+              </div>
+              <p style={{ color: 'var(--text-2)', fontSize: 13.5, lineHeight: 1.55, marginBottom: 16 }}>
+                This action is permanent and cannot be undone. All tasks, meetings, and invitations for <strong>{project.name}</strong> will be deleted.
+              </p>
+              <div className="input-group" style={{ marginBottom: 20 }}>
+                <label className="input-label">
+                  Type <strong>{project.name}</strong> to confirm
+                </label>
+                <input
+                  className="input"
+                  value={deleteConfirmName}
+                  onChange={e => setDeleteConfirmName(e.target.value)}
+                  placeholder={project.name}
+                  autoFocus
+                  disabled={deletingProject}
+                />
+              </div>
+              <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={deletingProject}
+                  onClick={() => { setShowDeleteModal(false); setDeleteConfirmName(''); }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ background: 'var(--danger)', color: 'white', border: 'none' }}
+                  disabled={deletingProject || deleteConfirmName.trim() !== project.name}
+                  onClick={confirmDeleteProject}
+                >
+                  {deletingProject ? 'Deleting...' : 'Delete Permanently'}
                 </button>
               </div>
             </motion.div>

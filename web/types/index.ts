@@ -287,3 +287,240 @@ export interface Chat {
   name?: string;
   projectId?: string;
 }
+
+// ─────────────────────────────────────────────
+// MSDev 2.0 — Client Project Tracking
+// ─────────────────────────────────────────────
+export type MilestoneStatus =
+  | 'not_started'
+  | 'in_progress'
+  | 'under_review'
+  | 'completed'
+  | 'delayed';
+
+export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
+
+export type ProgressUpdateStatus = 'submitted' | 'approved' | 'rejected' | 'published';
+
+export interface ClientVisibilitySettings {
+  showTimeline: boolean;
+  showMilestones: boolean;
+  showDeliverables: boolean;
+  showDeliveryDate: boolean;
+  showPayments?: boolean;
+}
+
+export interface ProjectClientPortalConfig {
+  enabled: boolean;
+  clientVisibleName: string;
+  clientVisibleDescription: string;
+  expectedDeliveryDate: string | null;
+  completionStatus: MilestoneStatus;
+  overallProgress: number;
+  visibility: ClientVisibilitySettings;
+  updatedAt?: string;
+}
+
+export interface ClientRecord {
+  id: string;
+  name: string;
+  company: string;
+  email: string;
+  phone?: string;
+  notes?: string;
+  authUid?: string | null;
+  status: 'active' | 'inactive';
+  projectIds: string[];
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ClientAccessTokenMeta {
+  id: string;
+  tokenPrefix: string;
+  clientId: string;
+  projectId: string;
+  label: string;
+  expiresAt: string;
+  revokedAt: string | null;
+  revokedBy: string | null;
+  createdBy: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+  useCount: number;
+  isExpired: boolean;
+  isRevoked: boolean;
+}
+
+export interface Milestone {
+  id: string;
+  projectId: string;
+  title: string;
+  clientDescription: string;
+  plannedStartDate: string | null;
+  expectedCompletionDate: string | null;
+  status: MilestoneStatus;
+  completionPercentage: number;
+  weight: number;
+  approvalStatus: ApprovalStatus;
+  clientVisible: boolean;
+  order: number;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+  approvedBy?: string | null;
+  approvedAt?: string | null;
+}
+
+export interface ProgressUpdate {
+  id: string;
+  projectId: string;
+  milestoneId: string | null;
+  milestoneTitle?: string | null;
+  completedWorkSummary: string;
+  clientSummary: string;
+  status: ProgressUpdateStatus;
+  submittedBy: string;
+  submittedByName: string;
+  submittedAt: string;
+  reviewedBy?: string | null;
+  reviewedByName?: string | null;
+  reviewedAt?: string | null;
+  rejectionReason?: string | null;
+  publishedBy?: string | null;
+  publishedAt?: string | null;
+  updatedAt: string;
+}
+
+export interface ProjectDeliverable {
+  id: string;
+  projectId: string;
+  milestoneId: string | null;
+  updateId: string | null;
+  title: string;
+  description: string;
+  url: string;
+  fileType: string;
+  approvalStatus: ApprovalStatus;
+  clientVisible: boolean;
+  uploadedBy: string;
+  uploadedByName: string;
+  createdAt: string;
+  reviewedBy?: string | null;
+  reviewedAt?: string | null;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  action: string;
+  entityType: 'client' | 'project' | 'milestone' | 'progress_update' | 'deliverable' | 'access_token';
+  entityId: string;
+  projectId: string | null;
+  clientId: string | null;
+  actorUid: string;
+  actorEmail: string | null;
+  actorRole: string;
+  details: Record<string, unknown>;
+  createdAt: string;
+}
+
+export type PaymentMethod = 'upi' | 'bank_transfer' | 'cash' | 'card' | 'other';
+export type PaymentRecordStatus = 'paid' | 'pending' | 'promised' | 'submitted';
+export type BillingAckStatus = 'pending' | 'confirmed' | 'disputed';
+
+export interface ClientBillingAck {
+  status: BillingAckStatus;
+  note: string;
+  updatedAt: string | null;
+}
+
+export interface ClientPaymentRecord {
+  id: string;
+  clientId: string;
+  projectId: string | null;
+  projectName?: string | null;
+  amount: number;
+  date: string;
+  dueDate?: string | null;
+  method: PaymentMethod;
+  status: PaymentRecordStatus;
+  reference: string;
+  note: string;
+  submittedByClient?: boolean;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ClientBillingSummary {
+  totalAmount: number;
+  currency: string;
+  paidAmount: number;
+  pendingAmount: number;
+  overpaidAmount: number;
+  scheduledPendingAmount: number;
+  awaitingVerificationAmount: number;
+  paymentProgress: number;
+  paymentStatus: 'unpaid' | 'partial' | 'paid';
+  clientAck: ClientBillingAck;
+}
+
+export interface ClientPortalPaymentPayload {
+  summary: ClientBillingSummary;
+  history: Array<{
+    id: string;
+    amount: number;
+    date: string;
+    dueDate: string | null;
+    method: PaymentMethod;
+    status: PaymentRecordStatus;
+    reference: string;
+    note: string;
+    submittedByClient: boolean;
+  }>;
+}
+
+/** Strict client-facing read-only payload — never includes internal data. */
+export interface ClientPortalPayload {
+  project: {
+    id: string;
+    name: string;
+    description: string;
+    status: MilestoneStatus;
+    overallProgress: number;
+    expectedDeliveryDate: string | null;
+  };
+  milestones: Array<{
+    id: string;
+    title: string;
+    description: string;
+    plannedStartDate: string | null;
+    expectedCompletionDate: string | null;
+    status: MilestoneStatus;
+    completionPercentage: number;
+    order: number;
+  }>;
+  progressTimeline: Array<{
+    id: string;
+    milestoneId: string | null;
+    milestoneTitle: string | null;
+    summary: string;
+    publishedAt: string;
+  }>;
+  deliverables: Array<{
+    id: string;
+    milestoneId: string | null;
+    title: string;
+    description: string;
+    url: string;
+    fileType: string;
+    publishedAt: string;
+  }>;
+  visibility: ClientVisibilitySettings;
+  payments?: ClientPortalPaymentPayload | null;
+  meta: {
+    expiresAt: string | null;
+    generatedAt: string;
+  };
+}
