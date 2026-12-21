@@ -16,7 +16,8 @@ function isPublicSeoOrMarketingPath(pathname: string): boolean {
     pathname === '/sitemap.xml' ||
     pathname === '/manifest.webmanifest' ||
     pathname === '/opengraph-image' ||
-    pathname === '/twitter-image'
+    pathname === '/twitter-image' ||
+    /^\/google[a-z0-9]+\.html$/i.test(pathname)
   );
 }
 
@@ -75,6 +76,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!api|_next/static|_next/image|favicon.ico|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|opengraph-image|twitter-image|icons|images|logo\\.png|avatar_.*\\.png|msdev\\.apk|.*\\.vsix|.*\\.svg).*)',
+    '/((?!api|_next/static|_next/image|favicon.ico|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|opengraph-image|twitter-image|google[a-z0-9]+\\.html|icons|images|logo\\.png|avatar_.*\\.png|msdev\\.apk|.*\\.vsix|.*\\.svg).*)',
   ],
 };
