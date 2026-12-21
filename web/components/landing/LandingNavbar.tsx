@@ -48,14 +48,15 @@ const DROPDOWNS: Record<DropdownKey, { label: string; items: DropdownItem[]; foo
   platform: {
     label: 'Platform',
     items: [
-      { label: 'Project Management', description: 'Prefixes, modules & delivery tracking', href: '/#platform', Icon: FolderKanban },
-      { label: 'Task Management', description: 'Workboard & spreadsheet tracker', href: '/#platform', Icon: ListChecks },
+      { label: 'Project Management', description: 'Prefixes, modules & delivery tracking', href: '/features/project-management', Icon: FolderKanban, internalRoute: true },
+      { label: 'Task Management', description: 'Workboard & spreadsheet tracker', href: '/features/task-management', Icon: ListChecks, internalRoute: true },
       { label: 'Team Collaboration', description: 'Real-time chat, comments & alerts', href: '/#platform', Icon: MessageSquare },
-      { label: 'AI Intelligence', description: 'Natural-language task drafting', href: '/#ai', Icon: Sparkles },
-      { label: 'GitHub Integration', description: 'Webhook commit matching', href: '/#platform', Icon: GitBranch },
-      { label: 'Analytics', description: 'Completion & activity insights', href: '/#platform', Icon: BarChart3 },
-      { label: 'Client Portal', description: 'Approval-gated client visibility', href: '/#client-portal', Icon: Shield },
+      { label: 'AI Intelligence', description: 'Natural-language task drafting', href: '/features/ai-task-creation', Icon: Sparkles, internalRoute: true },
+      { label: 'GitHub Integration', description: 'Webhook commit matching', href: '/features/github-integration', Icon: GitBranch, internalRoute: true },
+      { label: 'Analytics', description: 'Completion & activity insights', href: '/features/analytics', Icon: BarChart3, internalRoute: true },
+      { label: 'Client Portal', description: 'Approval-gated client visibility', href: '/features/client-portal', Icon: Shield, internalRoute: true },
     ],
+    footerLink: { label: 'View all platform features', href: '/features' },
   },
   solutions: {
     label: 'Solutions',

@@ -635,10 +635,13 @@ export default function LandingPage() {
             <div>
               <h3 className="lp-footer-heading">Platform</h3>
               <ul className="lp-footer-links">
-                <li><a href="#organisation">Organisation Workspace</a></li>
-                <li><a href="#platform">Connected Platform</a></li>
-                <li><a href="#ai">AI Productivity</a></li>
-                <li><a href="#client-portal">Client Portal</a></li>
+                <li><Link href="/features">All Features</Link></li>
+                <li><Link href="/features/project-management">Project Management</Link></li>
+                <li><Link href="/features/task-management">Task Management &amp; Workboard</Link></li>
+                <li><Link href="/features/ai-task-creation">AI Task Creation</Link></li>
+                <li><Link href="/features/github-integration">GitHub Integration</Link></li>
+                <li><Link href="/features/client-portal">Client Portal</Link></li>
+                <li><Link href="/features/analytics">Progress &amp; Analytics</Link></li>
               </ul>
             </div>
 

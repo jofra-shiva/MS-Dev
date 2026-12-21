@@ -63,7 +63,7 @@ html.light .lp-page {
   border-radius: 99px;
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), 'JetBrains Mono', monospace;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -535,7 +535,7 @@ html.light .lp-page {
 }
 
 .lp-preview-label {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), 'JetBrains Mono', monospace;
   font-size: 11px;
   color: var(--text-3);
 }
@@ -781,7 +781,7 @@ html.light .lp-page {
 }
 
 .lp-pv-chip {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), 'JetBrains Mono', monospace;
   font-size: 10.5px;
   font-weight: 500;
   color: var(--text-2);
@@ -886,7 +886,7 @@ html.light .lp-page {
 .lp-status {
   display: inline-flex;
   align-items: center;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), 'JetBrains Mono', monospace;
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.05em;
@@ -917,7 +917,7 @@ html.light .lp-page {
 .lp-role-badge {
   display: inline-flex;
   align-items: center;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), 'JetBrains Mono', monospace;
   font-size: 10.5px;
   font-weight: 600;
   color: var(--text-3);
@@ -1297,7 +1297,7 @@ html.light .lp-page {
   background: var(--bg-primary);
   border: 1px solid var(--lp-green-border, var(--border));
   color: var(--lp-green, var(--accent));
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), 'JetBrains Mono', monospace;
   font-size: 12px;
   font-weight: 700;
   display: flex;
@@ -1388,7 +1388,7 @@ html.light .lp-page {
 }
 
 .lp-footer-heading {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), 'JetBrains Mono', monospace;
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
@@ -1664,7 +1664,7 @@ html.light .lp-page {
   border-radius: 99px;
   background: var(--bg-primary);
   border: 1px solid var(--border);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), 'JetBrains Mono', monospace;
   font-size: 11px;
   font-weight: 600;
   color: var(--text-3);
@@ -1724,7 +1724,7 @@ html.light .lp-page {
 }
 
 .sc-demo-tag {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), 'JetBrains Mono', monospace;
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1750,7 +1750,7 @@ html.light .lp-page {
 }
 
 .sc-step-caption {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), 'JetBrains Mono', monospace;
   font-size: 11.5px;
   color: var(--text-3);
 }
@@ -1783,7 +1783,7 @@ html.light .lp-page {
 }
 
 .sc-pill {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), 'JetBrains Mono', monospace;
   font-size: 10.5px;
   font-weight: 600;
   color: var(--lp-green, #34d399);
@@ -1813,7 +1813,7 @@ html.light .lp-page {
 
 .sc-field-label {
   display: block;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), 'JetBrains Mono', monospace;
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -2342,7 +2342,7 @@ html.light .lp-page {
 }
 
 .dl-meta-label {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), 'JetBrains Mono', monospace;
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -2397,7 +2397,7 @@ html.light .lp-page {
 
 .dl-code {
   display: block;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), 'JetBrains Mono', monospace;
   font-size: 12px;
   background: var(--bg-primary);
   border: 1px solid var(--border-subtle);
@@ -2434,7 +2434,7 @@ html.light .lp-page {
 }
 
 .dl-releases-table th {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-jetbrains-mono), 'JetBrains Mono', monospace;
   font-size: 10.5px;
   text-transform: uppercase;
   letter-spacing: 0.06em;

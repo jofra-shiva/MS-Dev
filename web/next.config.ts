@@ -13,22 +13,33 @@ const nextConfig: NextConfig = {
   // Required for AG Grid
   transpilePackages: ['ag-grid-react', 'ag-grid-community'],
   async headers() {
+    const baseHeaders = [
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+    ];
+
     if (process.env.NODE_ENV === 'development') {
       const devCsp =
         "default-src 'self' 'unsafe-inline' 'unsafe-eval' data:; script-src 'self' 'unsafe-eval' 'unsafe-inline' https: http:; style-src 'self' 'unsafe-inline' https: http:; font-src 'self' https: http: data:; img-src 'self' data: https: http: blob:; connect-src 'self' ws: wss: http: https:; frame-src 'self' https: http: data: about:;";
       return [
         {
           source: '/(.*)',
-          headers: [
-            {
-              key: 'Content-Security-Policy',
-              value: devCsp,
-            },
-          ],
+          headers: [...baseHeaders, { key: 'Content-Security-Policy', value: devCsp }],
         },
       ];
     }
-    return [];
+
+    return [
+      {
+        source: '/(.*)',
+        headers: baseHeaders,
+      },
+      {
+        source: '/api/(.*)',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      },
+    ];
   },
 };
 

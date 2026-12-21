@@ -12,20 +12,48 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import LandingNavbar from '@/components/landing/LandingNavbar';
+import JsonLd from '@/components/seo/JsonLd';
+import {
+  buildBreadcrumbJsonLd,
+  buildPageMetadata,
+  buildSoftwareApplicationJsonLd,
+  SITE_URL,
+} from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: 'Download MSDev — Android App, VS Code Extension & Web App',
+export const metadata: Metadata = buildPageMetadata({
+  title: 'Download — Android App, VS Code Extension & Web App',
   description:
-    'Download the MSDEV Mobile Android APK, MSDEV Tasks VS Code extension (.vsix), or open the MSDev Web App in your browser.',
-};
+    'Download the MSDEV Mobile Android APK, MSDEV Tasks VS Code extension (.vsix), or open the MS-DEV Web App in your browser.',
+  path: '/download',
+  keywords: [
+    'ms-dev download',
+    'developer project management android app',
+    'vs code task management extension',
+    'software project management web app',
+  ],
+});
 
 const WEB_APP_URL = 'https://msdev-eight.vercel.app';
 const APK_PATH = '/msdev.apk';
 const VSIX_PATH = '/msdev-tasks-1.0.4.vsix';
 
 export default function DownloadPage() {
+  const breadcrumb = buildBreadcrumbJsonLd([
+    { name: 'Home', path: '/' },
+    { name: 'Download', path: '/download' },
+  ]);
+  const softwareJsonLd = buildSoftwareApplicationJsonLd({
+    name: 'MS-DEV Apps & Extensions',
+    description:
+      'Download MSDEV Mobile for Android, MSDEV Tasks for VS Code, or use the MS-DEV web application.',
+    url: `${SITE_URL}/download`,
+    operatingSystem: 'Web, Android, VS Code',
+  });
+
   return (
     <div className="lp-page">
+      <JsonLd data={breadcrumb} />
+      <JsonLd data={softwareJsonLd} />
       <LandingNavbar />
 
       <main>

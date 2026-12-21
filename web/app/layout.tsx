@@ -1,39 +1,102 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
+import { Outfit, JetBrains_Mono } from 'next/font/google';
 import Script from 'next/script';
 import './globals.css';
 import './landing.css';
 import { AuthProvider } from '@/lib/hooks/useAuth';
 import { Toaster } from 'react-hot-toast';
+import JsonLd from '@/components/seo/JsonLd';
+import {
+  buildOrganizationJsonLd,
+  buildWebSiteJsonLd,
+  DEFAULT_DESCRIPTION,
+  DEFAULT_TITLE,
+  SITE_NAME,
+  SITE_URL,
+} from '@/lib/seo';
+
+const outfit = Outfit({
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '600', '700', '800'],
+  variable: '--font-outfit',
+  display: 'swap',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500'],
+  variable: '--font-jetbrains-mono',
+  display: 'swap',
+});
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)', color: '#0a0f1e' },
+    { media: '(prefers-color-scheme: light)', color: '#f0fdf9' },
+  ],
+};
 
 export const metadata: Metadata = {
-  title: 'MSDEV — Project Management for Teams',
-  description: 'Developer-focused project management platform with Workboard, issue tracking, and GitHub integration.',
-  keywords: 'project management, workboard, github integration, developer productivity, team collaboration',
-  authors: [{ name: 'MSDEV Team' }],
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: DEFAULT_TITLE,
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: [
+    'software project management software',
+    'software development management tool',
+    'developer task management',
+    'team collaboration software',
+    'client project management portal',
+    'kanban project management',
+    'github task integration',
+    'ai task management',
+  ],
+  authors: [{ name: 'MS-DEV Team', url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  formatDetection: {
+    email: false,
+    address: false,
+    telephone: false,
+  },
+  alternates: {
+    canonical: '/',
+  },
   openGraph: {
-    title: 'MSDEV',
-    description: 'Project Management for Teams',
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    url: SITE_URL,
+    siteName: SITE_NAME,
     type: 'website',
+    locale: 'en_US',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
   },
   icons: {
     icon: '/logo.png',
+    apple: '/logo.png',
   },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
-          rel="stylesheet"
-        />
-        <meta name="theme-color" media="(prefers-color-scheme: dark)"  content="#0a0f1e" />
-        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f0fdf9" />
-      </head>
+    <html
+      lang="en"
+      className={`${outfit.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
+      data-scroll-behavior="smooth"
+    >
       <body>
+        <JsonLd data={buildOrganizationJsonLd()} />
+        <JsonLd data={buildWebSiteJsonLd()} />
         <Script
           id="theme-script"
           strategy="afterInteractive"

@@ -2,11 +2,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
 import LandingNavbar from '@/components/landing/LandingNavbar';
+import { buildPageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: 'Privacy Policy — MSDev',
-  description: 'How MSDev collects, uses, and protects your Google account and organisation workspace data.',
-};
+export const metadata: Metadata = buildPageMetadata({
+  title: 'Privacy Policy',
+  description: 'How MS-DEV collects, uses, and protects your account and organisation workspace data.',
+  path: '/privacy',
+});
 
 export default function PrivacyPage() {
   return (

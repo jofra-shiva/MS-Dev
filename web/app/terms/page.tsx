@@ -2,11 +2,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowLeft, FileText } from 'lucide-react';
 import LandingNavbar from '@/components/landing/LandingNavbar';
+import { buildPageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: 'Terms of Service — MSDev',
-  description: 'Terms governing use of the MSDev organisation workspace and client portal platform.',
-};
+export const metadata: Metadata = buildPageMetadata({
+  title: 'Terms of Service',
+  description: 'Terms governing use of the MS-DEV organisation workspace and client portal platform.',
+  path: '/terms',
+});
 
 export default function TermsPage() {
   return (
