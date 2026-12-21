@@ -31,7 +31,7 @@ class _ProjectScrollableBottomNav extends StatefulWidget {
 class _ProjectScrollableBottomNavState extends State<_ProjectScrollableBottomNav> {
   final _tabs = [
     {'label': 'Overview', 'icon': '📊', 'path': ''},
-    {'label': 'A to Z', 'icon': '🗂️', 'path': 'kanban'},
+    {'label': 'Workboard', 'icon': '🗂️', 'path': 'kanban'},
     {'label': 'Tracker', 'icon': '📋', 'path': 'tracker'},
     {'label': 'Analytics', 'icon': '📈', 'path': 'analytics'},
     {'label': 'Activity', 'icon': '⚡', 'path': 'activity'},

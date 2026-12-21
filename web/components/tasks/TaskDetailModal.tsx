@@ -65,7 +65,6 @@ export default function TaskDetailModal({ task, projectId, onClose }: Props) {
   const nextStage       = STAGES[currentStageIdx + 1] ?? null;
 
   const isAssignee   = user?.uid === task.assigneeId;
-  const isSuperAdmin = user?.email === 'shivaprakash3115@gmail.com';
 
   // ── Move stage ─────────────────────────────────────────────────────────────
   const handleMoveStage = async (targetStatus: TaskStatus) => {

@@ -95,14 +95,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   void _listenProjects(String email, String uid) {
     _projectSub?.cancel();
-    
-    final isSuperAdmin = email == 'shivaprakash3115@gmail.com';
 
-    final query = isSuperAdmin
-        ? _db.collection('projects').snapshots()
-        : _db.collection('projects')
-              .where('members.$uid.role', whereIn: ['admin', 'member', 'viewer'])
-              .snapshots();
+    final query = _db.collection('projects')
+        .where('members.$uid.role', whereIn: ['admin', 'member', 'viewer'])
+        .snapshots();
 
     _projectSub = query.listen((snap) {
       if (!mounted) return;

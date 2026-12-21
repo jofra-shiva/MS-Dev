@@ -1,7 +1,7 @@
 'use client';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useState, useEffect, useRef } from 'react';
-import { subscribeToNotifications, markNotificationRead, subscribeToUserProjects, subscribeToMyInvitations, acceptInvitation, declineInvitation, approveTaskMovePermission } from '@/lib/firebase/firestore';
+import { subscribeToNotifications, markNotificationRead, markAllNotificationsRead, deleteNotification, subscribeToUserProjects, subscribeToMyInvitations, acceptInvitation, declineInvitation, approveTaskMovePermission } from '@/lib/firebase/firestore';
 import toast from 'react-hot-toast';
 import { Project } from '@/types';
 import { usePathname, useRouter } from 'next/navigation';
@@ -150,7 +150,7 @@ function ProjectSwitcher({ projects, currentProjectId, router }: { projects: Pro
 }
 
 export default function Topbar({ onMenuClick }: TopbarProps) {
-  const { user }  = useAuth();
+  const { user, accountMeta } = useAuth();
   const pathname  = usePathname();
   const router    = useRouter();
 
@@ -249,8 +249,8 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
     router.replace('/login');
   };
 
-  /* pick avatar — use Google/Firebase photo URL only, fall back to initials */
-  const avatarSrc = user?.photoURL || null;
+  /* pick avatar — use Google/Firebase photo URL (or synced Firestore photo), fall back to initials */
+  const avatarSrc = user?.photoURL || accountMeta?.photoURL || null;
   const initials  = user?.displayName?.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || 'U';
 
   return (
@@ -329,10 +329,12 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
                 <span style={{ fontWeight: 700, fontSize: 14 }}>Notifications</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   {unread > 0 && (
-                    <span style={{
-                      background: 'var(--danger)', color: '#fff',
-                      fontSize: 10, fontWeight: 700, borderRadius: 99, padding: '2px 7px',
-                    }}>{unread} new</span>
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      style={{ fontSize: 11.5, color: 'var(--text-2)', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600 }}
+                      onClick={() => user && markAllNotificationsRead(user.uid)}
+                    >Mark all read</button>
                   )}
                   <button
                     className="btn-ghost"
@@ -376,33 +378,49 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
                         Notifications
                       </div>
                     )}
-                    {notifs.slice(0, 15).map((n: any) => (
+                    {notifs.slice(0, 15).map((n: any) => {
+                      const isRead = Boolean(n.isRead ?? n.read);
+                      const msg = n.message || n.body || '';
+                      return (
                       <div
                         key={n.id}
                         onClick={() => {
-                          if (n.type !== 'task_move_request') {
+                          if (!isRead && n.type !== 'task_move_request') {
                             markNotificationRead(user!.uid, n.id);
+                          }
+                          const target = n.actionUrl || n.link;
+                          if (typeof target === 'string' && target.startsWith('/')) {
+                            router.push(target);
+                            setNotifOpen(false);
                           }
                         }}
                         style={{
                           padding: '11px 16px',
                           borderBottom: '1px solid var(--border-subtle)',
-                          cursor: n.type === 'task_move_request' ? 'default' : 'pointer',
-                          background: n.read ? 'transparent' : 'rgba(52,211,153,0.04)',
+                          cursor: 'pointer',
+                          background: isRead ? 'transparent' : 'rgba(52,211,153,0.05)',
                           display: 'flex', gap: 10,
                           transition: 'background 0.15s',
                         }}
                       >
-                        {!n.read && (
+                        {!isRead && (
                           <div style={{
                             width: 7, height: 7, borderRadius: '50%',
                             background: 'var(--accent)', marginTop: 5, flexShrink: 0,
                           }} />
                         )}
-                        <div style={{ flex: 1, overflow: 'hidden', paddingLeft: n.read ? 17 : 0 }}>
-                          <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-1)' }} className="truncate-1">{n.title}</div>
-                          <div style={{ fontSize: 12, color: 'var(--text-2)', marginTop: 2 }} className="truncate-1">{n.body}</div>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 8 }}>
+                        <div style={{ flex: 1, overflow: 'hidden', paddingLeft: isRead ? 17 : 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 6 }}>
+                            <div style={{ fontSize: 13, fontWeight: isRead ? 500 : 700, color: 'var(--text-1)' }} className="truncate-1">{n.title}</div>
+                            <button
+                              type="button"
+                              aria-label="Delete notification"
+                              onClick={(e) => { e.stopPropagation(); deleteNotification(user!.uid, n.id); }}
+                              style={{ background: 'none', border: 'none', color: 'var(--text-3)', cursor: 'pointer', fontSize: 12, padding: '0 2px', flexShrink: 0 }}
+                            >✕</button>
+                          </div>
+                          <div style={{ fontSize: 12, color: 'var(--text-2)', marginTop: 2 }} className="truncate-1">{msg}</div>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 6 }}>
                             <div style={{ fontSize: 11, color: 'var(--text-3)' }}>
                               {n.createdAt?.toDate ? formatDistanceToNow(n.createdAt.toDate(), { addSuffix: true }) : ''}
                             </div>
@@ -410,17 +428,18 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
                               <button
                                 type="button"
                                 className="btn btn-primary btn-sm"
-                                onClick={(e) => { e.stopPropagation(); if (!n.read) handleApproveMoveRequest(n); }}
-                                disabled={approvingNotifId === n.id || n.read}
-                                style={{ padding: '6px 10px', height: 30, opacity: n.read ? 0.6 : 1 }}
+                                onClick={(e) => { e.stopPropagation(); if (!isRead) handleApproveMoveRequest(n); }}
+                                disabled={approvingNotifId === n.id || isRead}
+                                style={{ padding: '6px 10px', height: 28, opacity: isRead ? 0.6 : 1 }}
                               >
-                                {n.read ? 'Accepted' : approvingNotifId === n.id ? 'Approving...' : 'Accept'}
+                                {isRead ? 'Accepted' : approvingNotifId === n.id ? 'Approving...' : 'Accept'}
                               </button>
                             )}
                           </div>
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </>
                 )}
               </div>

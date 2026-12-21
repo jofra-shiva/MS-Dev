@@ -54,7 +54,7 @@ class _KanbanScreenState extends State<KanbanScreen> {
         ),
         title: Row(
           children: [
-            Text('A to Z', style: GoogleFonts.raleway(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface, fontSize: 18)),
+            Text('Workboard', style: GoogleFonts.raleway(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface, fontSize: 18)),
             const SizedBox(width: 12),
             Expanded(
               child: StreamBuilder<QuerySnapshot>(

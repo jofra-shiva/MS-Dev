@@ -103,7 +103,7 @@ export default function ProjectOverviewPage() {
           <div className="card" style={{ marginTop:16 }}>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
               <h3 style={{ fontSize:14, fontWeight:700 }}>Recent Tasks</h3>
-              <Link href={`/projects/${projectId}/kanban`} style={{ fontSize:12, color:'var(--accent)', textDecoration:'none' }}>View board →</Link>
+              <Link href={`/projects/${projectId}/kanban`} style={{ fontSize:12, color:'var(--accent)', textDecoration:'none' }}>Open Workboard →</Link>
             </div>
             {tasks.length === 0
               ? <div style={{ color:'var(--text-3)', fontSize:13, textAlign:'center', padding:'20px 0' }}>No tasks yet</div>

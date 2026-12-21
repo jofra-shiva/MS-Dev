@@ -206,37 +206,30 @@ export async function POST(req: NextRequest) {
       updatedAt: serverTimestamp(),
     });
 
-    // ── Notify the assignee (if different from the actor) ─────────────────
+    // ── Notify the assignee (if different from the actor) via Admin SDK ──
     const assigneeId: string | null = task.data.assigneeId || null;
     if (assigneeId && assigneeId !== user.uid) {
       try {
-        const { createNotification } = await import('@/lib/firebase/firestore');
-        await createNotification(assigneeId, {
-          type: 'task_updated',
-          title: '💻 Task Started in VS Code',
-          body: `"${task.data.title}" was automatically moved to In Progress — ${user.displayName} started coding.`,
+        const { sendInAppNotification } = await import('@/lib/server/notifications');
+        await sendInAppNotification({
+          recipientUserId: assigneeId,
+          actorUserId: user.uid,
+          actorName: user.displayName,
+          type: 'task_status_changed',
+          category: 'tasks',
+          title: 'Task started in VS Code',
+          message: `"${task.data.title}" moved to In Progress — ${user.displayName} started coding.`,
+          relatedEntityType: 'task',
+          relatedEntityId: task.id,
           projectId,
           taskId: task.id,
+          actionUrl: `/projects/${encodeURIComponent(projectId)}/kanban?ticket=${encodeURIComponent(task.id)}`,
           metadata: { actor: user.displayName, branchName: branchName || null, ticketId: task.data.ticketId },
-        } as any);
+          idempotencyKey: `vscode:${task.id}:${branchName || 'main'}`,
+        });
       } catch (e) {
         console.error('[VSCode Activity] Notification failed:', e);
       }
-    }
-
-    // ── Also notify the actor themselves ──────────────────────────────────
-    try {
-      const { createNotification } = await import('@/lib/firebase/firestore');
-      await createNotification(user.uid, {
-        type: 'task_updated',
-        title: '🚀 Task Auto-moved to In Progress',
-        body: `"${task.data.title}" (${task.data.ticketId || task.id}) was automatically moved to In Progress as you started coding.`,
-        projectId,
-        taskId: task.id,
-        metadata: { autoMoved: true, triggeredBy: 'vscode_activity' },
-      } as any);
-    } catch (e) {
-      console.error('[VSCode Activity] Actor notification failed:', e);
     }
 
     return NextResponse.json({

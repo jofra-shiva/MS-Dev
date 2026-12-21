@@ -37,14 +37,9 @@ class _MessagesScreenState extends State<MessagesScreen> with SingleTickerProvid
 
   Future<void> _syncGroupChats() async {
     try {
-      final email = FirebaseAuth.instance.currentUser?.email ?? '';
-      final isSuperAdmin = email == 'shivaprakash3115@gmail.com';
-
-      final query = isSuperAdmin
-          ? FirebaseFirestore.instance.collection('projects')
-          : FirebaseFirestore.instance
-                .collection('projects')
-                .where('members.$_uid.role', whereIn: ['admin', 'member', 'viewer']);
+      final query = FirebaseFirestore.instance
+          .collection('projects')
+          .where('members.$_uid.role', whereIn: ['admin', 'member', 'viewer']);
 
       final snap = await query.get();
       final projects = snap.docs.map((d) => {'id': d.id, ...d.data()}).toList();

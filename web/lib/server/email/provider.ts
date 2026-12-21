@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { adminDb, admin } from '@/lib/firebase/admin';
 
 export type EmailProviderName = 'resend' | 'gmail' | 'none';
 
@@ -111,6 +112,33 @@ async function sendViaGmail(input: SendEmailInput): Promise<{ messageId: string 
   return { messageId: info.messageId || null };
 }
 
+async function logEmailAttempt(
+  input: SendEmailInput,
+  result: SendEmailResult,
+  from: string
+): Promise<void> {
+  if (!adminDb) return;
+  try {
+    await adminDb.collection('email_logs').add({
+      direction: 'sent',
+      from,
+      to: input.to.trim().toLowerCase(),
+      subject: input.subject,
+      text: input.text,
+      html: input.html,
+      provider: result.provider,
+      deliveryStatus: result.success ? 'sent' : result.skipped ? 'skipped' : 'failed',
+      messageId: result.messageId,
+      attempts: result.attempts,
+      errorMessage: result.errorMessage,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+  } catch (err) {
+    // Never interrupt email sending if audit logging fails
+    console.error('[EmailLog] Failed to record email log:', err);
+  }
+}
+
 /**
  * Server-side transactional email sender with safe exponential backoff retries
  * for temporary failures. Supports Resend (preferred if RESEND_API_KEY is set)
@@ -120,19 +148,23 @@ export async function sendTransactionalEmail(
   input: SendEmailInput,
   maxAttempts = 3
 ): Promise<SendEmailResult> {
+  const provider = getActiveEmailProvider();
+  const from = getFromAddress(provider);
+
   if (!isValidEmailAddress(input.to)) {
-    return {
+    const res: SendEmailResult = {
       success: false,
-      provider: getActiveEmailProvider(),
+      provider,
       messageId: null,
       attempts: 0,
       errorMessage: 'Invalid recipient email address',
     };
+    await logEmailAttempt(input, res, from);
+    return res;
   }
 
-  const provider = getActiveEmailProvider();
   if (provider === 'none') {
-    return {
+    const res: SendEmailResult = {
       success: false,
       provider: 'none',
       messageId: null,
@@ -141,6 +173,8 @@ export async function sendTransactionalEmail(
       errorMessage:
         'No email provider configured. Set RESEND_API_KEY (and EMAIL_FROM) or GMAIL_USER and GMAIL_APP_PASSWORD in server environment variables.',
     };
+    await logEmailAttempt(input, res, from);
+    return res;
   }
 
   let lastError = 'Unknown email delivery failure';
@@ -151,13 +185,15 @@ export async function sendTransactionalEmail(
           ? await sendViaResend(input)
           : await sendViaGmail(input);
 
-      return {
+      const okRes: SendEmailResult = {
         success: true,
         provider,
         messageId: result.messageId,
         attempts: attempt,
         errorMessage: null,
       };
+      await logEmailAttempt(input, okRes, from);
+      return okRes;
     } catch (err: unknown) {
       const statusCode = (err as { statusCode?: number })?.statusCode;
       lastError = err instanceof Error ? err.message : String(err);
@@ -167,21 +203,25 @@ export async function sendTransactionalEmail(
         continue;
       }
 
-      return {
+      const failRes: SendEmailResult = {
         success: false,
         provider,
         messageId: null,
         attempts: attempt,
         errorMessage: lastError,
       };
+      await logEmailAttempt(input, failRes, from);
+      return failRes;
     }
   }
 
-  return {
+  const finalFail: SendEmailResult = {
     success: false,
     provider,
     messageId: null,
     attempts: maxAttempts,
     errorMessage: lastError,
   };
+  await logEmailAttempt(input, finalFail, from);
+  return finalFail;
 }

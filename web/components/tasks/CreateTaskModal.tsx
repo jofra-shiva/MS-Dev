@@ -269,12 +269,7 @@ export default function CreateTaskModal({ projectId, project, onClose, preselect
         const now = Date.now();
         const diffHours = (due - now) / (1000 * 60 * 60);
 
-        await createNotification(form.assigneeId, {
-          type: 'deadline',
-          title: 'Task Assigned with Deadline',
-          body: `You were assigned "${form.title}" due on ${new Date(form.dueDate).toLocaleDateString()}.`,
-        });
-        
+        // In-app task assignment + deadline notification is dispatched server-side by createTask().
         if (diffHours < 24) {
           const assigneeMember = members.find(([uid]) => uid === form.assigneeId);
           if (assigneeMember) {

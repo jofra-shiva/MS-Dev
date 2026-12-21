@@ -114,7 +114,7 @@ export default function KanbanPage() {
     <div className="animate-fadeIn" style={{ display:'flex', flexDirection:'column', height:'calc(100vh - 64px)' }}>
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:20, flexShrink:0 }}>
         <div>
-          <h1 style={{ fontSize:22, fontWeight:800 }}>A to Z</h1>
+          <h1 style={{ fontSize:22, fontWeight:800 }}>Workboard</h1>
           <p style={{ color:'var(--text-2)', fontSize:13, marginTop:2 }}>{filteredTasks.length} tasks · {project?.name}</p>
         </div>
         <div style={{ display:'flex', gap:12, alignItems: 'center' }}>

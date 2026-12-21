@@ -107,17 +107,26 @@ export async function POST(req: NextRequest) {
 
         updatedCount++;
 
-        // Notify assignee
+        // Notify assignee via trusted Admin SDK notification engine
         if (task.assigneeId) {
           try {
-            const { createNotification } = await import('@/lib/firebase/firestore');
-            await createNotification(task.assigneeId, {
+            const { sendInAppNotification } = await import('@/lib/server/notifications');
+            await sendInAppNotification({
+              recipientUserId: task.assigneeId,
+              actorUserId: 'vercel-webhook',
+              actorName: 'Vercel Deploy',
               type: 'task_completed',
-              title: '🚀 Task Deployed & Completed!',
-              body: `"${task.title}" was automatically marked as completed after a successful Vercel deployment.${deploymentUrl ? ` Live at: https://${deploymentUrl}` : ''}`,
+              category: 'projects',
+              title: 'Task deployed & completed',
+              message: `"${task.title}" was marked completed after a successful Vercel deployment.${deploymentUrl ? ` Live at: https://${deploymentUrl}` : ''}`,
+              relatedEntityType: 'task',
+              relatedEntityId: taskDoc.id,
               projectId,
               taskId: taskDoc.id,
+              actionUrl: `/projects/${encodeURIComponent(projectId)}/kanban?ticket=${encodeURIComponent(taskDoc.id)}`,
               metadata: { deploymentUrl, autoCompleted: true },
+              idempotencyKey: `vercel:ok:${deploymentUrl || taskDoc.id}:${taskDoc.id}`,
+              allowSelf: true,
             });
           } catch (e) {
             console.error('[Vercel Webhook] Notification failed:', e);
@@ -148,16 +157,23 @@ export async function POST(req: NextRequest) {
         const errorMessage = deployment.errorMessage || 'Build failed on Vercel.';
 
         try {
-          const { createNotification } = await import('@/lib/firebase/firestore');
-          for (const memberId of members.slice(0, 10)) {
-            await createNotification(memberId, {
-              type: 'project_update',
-              title: '❌ Vercel Deployment Failed',
-              body: `A deployment to Vercel failed: "${errorMessage}". Tasks remain in "GitHub Pushed" status.`,
-              projectId,
-              metadata: { deploymentUrl, errorMessage, state: deploymentState },
-            });
-          }
+          const { sendInAppNotificationsBatch } = await import('@/lib/server/notifications');
+          await sendInAppNotificationsBatch(members.slice(0, 20), {
+            orgId: projectData?.orgId ? String(projectData.orgId) : null,
+            actorUserId: 'vercel-webhook',
+            actorName: 'Vercel Deploy',
+            type: 'project_update',
+            category: 'projects',
+            title: 'Vercel deployment failed',
+            message: `A deployment to Vercel failed: "${errorMessage}". Tasks remain in GitHub Pushed status.`,
+            relatedEntityType: 'project',
+            relatedEntityId: projectId,
+            projectId,
+            actionUrl: `/projects/${encodeURIComponent(projectId)}`,
+            metadata: { deploymentUrl, errorMessage, state: deploymentState },
+            idempotencyKey: `vercel:err:${deploymentUrl || projectId}:${deploymentState}`,
+            allowSelf: true,
+          });
         } catch (e) {
           console.error('[Vercel Webhook] Failed to send failure notifications:', e);
         }

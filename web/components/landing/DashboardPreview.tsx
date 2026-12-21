@@ -1,480 +1,369 @@
 'use client';
 
 import { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
-  LayoutGrid,
+  Building2,
   FolderKanban,
-  MessageSquare,
-  GitBranch,
-  CheckCircle2,
-  ListTodo,
   Kanban,
-  Shield,
   Users,
+  Shield,
+  GitBranch,
   Lock,
-  Calendar,
-  FileText,
+  CheckCircle2,
   Clock,
+  FileText,
+  Calendar,
+  ListTodo,
+  MessageSquare,
 } from 'lucide-react';
 
-type PreviewTab = 'workspace' | 'kanban' | 'portal';
+type PreviewTab = 'workspace' | 'projects' | 'kanban' | 'team' | 'portal';
+
+const TABS: Array<{ id: PreviewTab; label: string; Icon: typeof Building2 }> = [
+  { id: 'workspace', label: 'Workspace', Icon: Building2 },
+  { id: 'projects', label: 'Projects', Icon: FolderKanban },
+  { id: 'kanban', label: 'Workboard', Icon: Kanban },
+  { id: 'team', label: 'Team', Icon: Users },
+  { id: 'portal', label: 'Client Portal', Icon: Shield },
+];
 
 const KANBAN_COLUMNS = [
   {
     id: 'pending',
     label: 'Pending',
-    color: '#64748b',
+    dot: '#64748b',
     tasks: [
-      { id: 'TASK-01', title: 'Draft milestone schedule', module: 'Planning', priority: 'medium' },
-      { id: 'TASK-02', title: 'Prepare review checklist', module: 'QA', priority: 'low' },
+      { id: 'PRJ-01', title: 'Define milestone approval rules', module: 'Planning', priority: '#3b82f6' },
+      { id: 'PRJ-02', title: 'Prepare release checklist', module: 'QA', priority: '#475569' },
     ],
   },
   {
     id: 'in_progress',
     label: 'In Progress',
-    color: '#f59e0b',
+    dot: '#f59e0b',
     tasks: [
-      { id: 'TASK-03', title: 'Build API validation schema', module: 'Backend', priority: 'high' },
+      { id: 'PRJ-03', title: 'Implement org invite acceptance', module: 'Auth', priority: '#f59e0b' },
     ],
   },
   {
     id: 'testing',
     label: 'Testing',
-    color: '#3b82f6',
+    dot: '#38bdf8',
     tasks: [
-      { id: 'TASK-04', title: 'Verify webhook signature check', module: 'GitHub', priority: 'medium' },
+      { id: 'PRJ-04', title: 'Verify GitHub webhook signatures', module: 'API', priority: '#3b82f6' },
     ],
   },
   {
     id: 'completed',
     label: 'Completed',
-    color: '#10b981',
+    dot: '#34d399',
     tasks: [
-      { id: 'TASK-05', title: 'Configure role permissions', module: 'Security', priority: 'high' },
+      { id: 'PRJ-05', title: 'Configure role isolation guards', module: 'Security', priority: '#34d399' },
     ],
   },
 ];
 
-const PRIORITY_BORDER: Record<string, string> = {
-  low: '#475569',
-  medium: '#3b82f6',
-  high: '#f59e0b',
-  urgent: '#ef4444',
-};
-
-interface DashboardPreviewProps {
-  initialTab?: PreviewTab;
-  showTabs?: boolean;
-}
-
-export default function DashboardPreview({ initialTab = 'workspace', showTabs = true }: DashboardPreviewProps) {
-  const [tab, setTab] = useState<PreviewTab>(initialTab);
-
-  const labelByTab: Record<PreviewTab, string> = {
-    workspace: 'Internal Workspace Preview (Illustrative)',
-    kanban: 'Kanban Board Preview (Illustrative)',
-    portal: 'Read-Only Client Portal Preview (Illustrative)',
-  };
+export default function DashboardPreview() {
+  const [tab, setTab] = useState<PreviewTab>('workspace');
 
   return (
     <div className="lp-preview-shell">
       <div className="lp-preview-chrome">
-        <div className="lp-preview-dots" aria-hidden="true">
-          <span className="lp-preview-dot" />
-          <span className="lp-preview-dot" />
-          <span className="lp-preview-dot" />
+        <div className="lp-preview-meta">
+          <div className="lp-preview-dots" aria-hidden="true">
+            <span className="lp-preview-dot" />
+            <span className="lp-preview-dot" />
+            <span className="lp-preview-dot" />
+          </div>
+          <span className="lp-preview-label">Illustrative Workspace Preview</span>
         </div>
 
-        <div className="lp-preview-address">{labelByTab[tab]}</div>
-
-        {showTabs ? (
-          <div className="lp-preview-tabs" role="tablist" aria-label="MSDev interface previews">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'workspace'}
-              className={`lp-preview-tab${tab === 'workspace' ? ' active' : ''}`}
-              onClick={() => setTab('workspace')}
-            >
-              <LayoutGrid size={13} />
-              Workspace
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'kanban'}
-              className={`lp-preview-tab${tab === 'kanban' ? ' active' : ''}`}
-              onClick={() => setTab('kanban')}
-            >
-              <Kanban size={13} />
-              Kanban
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'portal'}
-              className={`lp-preview-tab${tab === 'portal' ? ' active' : ''}`}
-              onClick={() => setTab('portal')}
-            >
-              <Shield size={13} />
-              Client Portal
-            </button>
-          </div>
-        ) : (
-          <span className="lp-status lp-status-upcoming" style={{ textTransform: 'none', fontWeight: 600 }}>
-            Static preview
-          </span>
-        )}
+        <div className="lp-preview-tabs" role="tablist" aria-label="MSDev workspace preview views">
+          {TABS.map(({ id, label, Icon }) => {
+            const active = tab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={`lp-preview-tab${active ? ' active' : ''}`}
+                onClick={() => setTab(id)}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="lp-preview-active-tab"
+                    className="lp-preview-tab-bg"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                  />
+                )}
+                <span className="lp-preview-tab-inner">
+                  <Icon size={13} />
+                  {label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="lp-preview-app">
+      <div className="lp-preview-body">
         <aside className="lp-preview-sidebar" aria-hidden="true">
-          <div className="lp-preview-sidebar-brand">
-            <img
-              src="/logo.png"
-              alt=""
-              width={24}
-              height={24}
-              style={{ borderRadius: 6, objectFit: 'cover', display: 'block' }}
-            />
-            <span>MS Dev</span>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <div className={`lp-preview-sidebar-item${tab === 'workspace' ? ' active' : ''}`}>
-              <LayoutGrid size={14} />
-              <span>Dashboard</span>
-            </div>
-            <div className={`lp-preview-sidebar-item${tab === 'kanban' ? ' active' : ''}`}>
-              <FolderKanban size={14} />
-              <span>Projects</span>
-            </div>
-            <div className="lp-preview-sidebar-item">
-              <MessageSquare size={14} />
-              <span>Messages</span>
-            </div>
-            <div className={`lp-preview-sidebar-item${tab === 'portal' ? ' active' : ''}`}>
-              <Users size={14} />
-              <span>Clients</span>
+          <div className="lp-preview-org-badge">
+            <span className="lp-preview-org-dot">O</span>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-1)' }}>Example Org</div>
+              <div style={{ fontSize: 10.5, color: 'var(--text-3)' }}>Isolated Workspace</div>
             </div>
           </div>
 
-          <div
-            style={{
-              marginTop: 'auto',
-              padding: '10px',
-              borderRadius: 10,
-              background: 'var(--bg-elevated)',
-              border: '1px solid var(--border-subtle)',
-              fontSize: 11,
-              color: 'var(--text-3)',
-              lineHeight: 1.4,
-            }}
-          >
-            Role-based separation between internal operations and read-only client portals.
+          <div className="lp-preview-side-list">
+            {TABS.map(({ id, label, Icon }) => (
+              <div key={id} className={`lp-preview-sidebar-item${tab === id ? ' active' : ''}`}>
+                <Icon size={13} />
+                <span>{label}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="lp-preview-side-note">
+            <Lock size={11} style={{ color: 'var(--accent)', flexShrink: 0 }} />
+            <span>Org &amp; client access boundaries stay isolated server-side.</span>
           </div>
         </aside>
 
-        <div className="lp-preview-main">
-          {tab === 'workspace' && (
-            <>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 12,
-                  padding: '14px 18px',
-                  borderRadius: 12,
-                  background: 'var(--bg-elevated)',
-                  border: '1px solid var(--border)',
-                  flexWrap: 'wrap',
-                  textAlign: 'left',
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--text-1)' }}>
-                    Internal Company Workspace
+        <div className="lp-preview-canvas">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={tab}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+            >
+              {tab === 'workspace' && (
+                <>
+                  <div className="lp-pv-header-bar">
+                    <div>
+                      <div className="lp-pv-title">Organisation Overview</div>
+                      <div className="lp-pv-sub">Unified hub for members, projects, permissions, and approved client delivery</div>
+                    </div>
+                    <span className="lp-status lp-status-available">Illustrative</span>
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 2 }}>
-                    Layout preview of projects, tasks, GitHub verification, and team modules
-                  </div>
-                </div>
-                <span className="lp-status lp-status-available">Available</span>
-              </div>
 
-              <div className="lp-preview-stats">
-                {[
-                  { label: 'Projects', note: 'Custom prefixes & modules', color: '#06b6d4', Icon: FolderKanban },
-                  { label: 'Tasks', note: 'Kanban + Tracker views', color: '#8b5cf6', Icon: ListTodo },
-                  { label: 'GitHub', note: 'Commit matching & webhooks', color: '#10b981', Icon: GitBranch },
-                  { label: 'Client Portal', note: 'Approval-gated sharing', color: '#f59e0b', Icon: CheckCircle2 },
-                ].map(({ label, note, color, Icon }) => (
-                  <div
-                    key={label}
-                    style={{
-                      background: 'var(--bg-elevated)',
-                      border: '1px solid var(--border)',
-                      borderRadius: 12,
-                      padding: '14px',
-                      textAlign: 'left',
-                    }}
-                  >
-                    <span
-                      style={{
-                        width: 30,
-                        height: 30,
-                        borderRadius: 8,
-                        background: `${color}1a`,
-                        color,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        marginBottom: 10,
-                      }}
-                    >
-                      <Icon size={15} />
+                  <div className="lp-preview-stats">
+                    {[
+                      { label: 'Workspace', note: 'Independent org setup', Icon: Building2 },
+                      { label: 'Projects', note: 'Prefixes, modules & repos', Icon: FolderKanban },
+                      { label: 'Execution', note: 'Workboard + Tracker + Chat', Icon: ListTodo },
+                      { label: 'Client Portal', note: 'Approval-gated sharing', Icon: Shield },
+                    ].map(({ label, note, Icon }) => (
+                      <div key={label} className="lp-pv-tile">
+                        <span className="lp-pv-icon">
+                          <Icon size={15} />
+                        </span>
+                        <div className="lp-pv-tile-title">{label}</div>
+                        <div className="lp-pv-tile-sub">{note}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="lp-preview-lower">
+                    <div className="lp-pv-panel">
+                      <div className="lp-pv-panel-head">Connected Surfaces</div>
+                      <div className="lp-pv-surface-list">
+                        {[
+                          { name: 'Next.js Web Workspace', desc: 'Organisation control, Workboard, Tracker, Analytics, Admin Portal' },
+                          { name: 'Flutter Mobile App', desc: 'Android APK with biometric auth & shared AI backend' },
+                          { name: 'VS Code Extension', desc: 'Branch & file edit activity tracking for active developers' },
+                        ].map((s) => (
+                          <div key={s.name} className="lp-pv-row">
+                            <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-1)' }}>{s.name}</span>
+                            <span style={{ fontSize: 11.5, color: 'var(--text-3)' }}>{s.desc}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="lp-pv-panel">
+                      <div className="lp-pv-panel-head">Active Safeguards</div>
+                      <div className="lp-pv-chip-list">
+                        {[
+                          'Firebase Auth',
+                          'Org Isolation',
+                          'Project RBAC',
+                          'Zod Validation',
+                          'Hashed Portal Tokens',
+                          'Audit Logging',
+                        ].map((chip) => (
+                          <span key={chip} className="lp-pv-chip">{chip}</span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {tab === 'projects' && (
+                <>
+                  <div className="lp-pv-header-bar">
+                    <div>
+                      <div className="lp-pv-title">Projects Directory Structure</div>
+                      <div className="lp-pv-sub">Example cards showing how organisations organize active delivery streams</div>
+                    </div>
+                    <span className="lp-status lp-status-available">Illustrative</span>
+                  </div>
+
+                  <div className="lp-pv-projects-grid">
+                    {[
+                      { name: 'Core Platform Web', desc: 'Internal dashboard, API layer & workflow engine', tag: 'ACTIVE', meta: 'Overview · Workboard · GitHub' },
+                      { name: 'Mobile Companion App', desc: 'Flutter client connected to shared AI & auth APIs', tag: 'ACTIVE', meta: 'Tasks · Biometrics · Alerts' },
+                      { name: 'Client Delivery Portal', desc: 'Approval-gated milestone timeline & deliverables', tag: 'PORTAL', meta: 'Milestones · Updates · Links' },
+                    ].map((p) => (
+                      <div key={p.name} className="lp-pv-project-card">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                          <span style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-1)' }}>{p.name}</span>
+                          <span className="lp-pv-chip">{p.tag}</span>
+                        </div>
+                        <p style={{ fontSize: 12, color: 'var(--text-2)', lineHeight: 1.5 }}>{p.desc}</p>
+                        <div className="lp-pv-progress-track" aria-hidden="true">
+                          <div className="lp-pv-progress-fill" />
+                        </div>
+                        <div style={{ fontSize: 11, color: 'var(--text-3)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <GitBranch size={12} /> {p.meta}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {tab === 'kanban' && (
+                <>
+                  <div className="lp-pv-header-bar">
+                    <div>
+                      <div className="lp-pv-title">Workboard Workflow</div>
+                      <div className="lp-pv-sub">Illustrative tasks showing ticket IDs, priorities, and module organization</div>
+                    </div>
+                    <span className="lp-status lp-status-available">Drag &amp; Drop</span>
+                  </div>
+
+                  <div className="lp-preview-kanban">
+                    {KANBAN_COLUMNS.map((col) => (
+                      <div key={col.id} className="lp-preview-col">
+                        <div className="lp-pv-col-head">
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                            <span style={{ width: 7, height: 7, borderRadius: '50%', background: col.dot }} />
+                            <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-1)' }}>{col.label}</span>
+                          </span>
+                          <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-3)' }}>{col.tasks.length}</span>
+                        </div>
+                        {col.tasks.map((task) => (
+                          <div key={task.id} className="lp-pv-task" style={{ borderLeftColor: task.priority }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4 }}>
+                              <span className="mono" style={{ fontSize: 10, color: 'var(--text-3)' }}>{task.id}</span>
+                              <span className="lp-pv-chip" style={{ fontSize: 9.5, padding: '1px 6px' }}>{task.module}</span>
+                            </div>
+                            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-1)', lineHeight: 1.38 }}>
+                              {task.title}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {tab === 'team' && (
+                <>
+                  <div className="lp-pv-header-bar">
+                    <div>
+                      <div className="lp-pv-title">Organisation &amp; Project Access</div>
+                      <div className="lp-pv-sub">Organisation roles remain separate from project-level permissions and client accounts</div>
+                    </div>
+                    <span className="lp-status lp-status-available">RBAC</span>
+                  </div>
+
+                  <div className="lp-pv-panel">
+                    {[
+                      { role: 'Organisation Owner', scope: 'Full workspace settings, admins & membership control', badge: 'owner' },
+                      { role: 'Organisation Admin', scope: 'Manage projects, teams, invitations, join requests & clients', badge: 'admin' },
+                      { role: 'Project Manager', scope: 'Create/assign tasks, meetings & submit progress updates', badge: 'task_assigner' },
+                      { role: 'Developer / Member', scope: 'Execute tasks, chat & link GitHub/VS Code activity', badge: 'member' },
+                      { role: 'Internal Viewer', scope: 'Read-only access to permitted internal views', badge: 'viewer' },
+                    ].map((row) => (
+                      <div key={row.badge} className="lp-pv-member-row">
+                        <div>
+                          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-1)' }}>{row.role}</div>
+                          <div style={{ fontSize: 11.5, color: 'var(--text-3)' }}>{row.scope}</div>
+                        </div>
+                        <span className="lp-role-badge">{row.badge}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11.5, color: 'var(--text-3)' }}>
+                    <MessageSquare size={13} style={{ color: 'var(--accent)' }} />
+                    <span>No user joins an organisation automatically—membership requires an invitation or Admin approval.</span>
+                  </div>
+                </>
+              )}
+
+              {tab === 'portal' && (
+                <>
+                  <div className="lp-pv-header-bar">
+                    <div>
+                      <div className="lp-pv-title" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <Lock size={13} style={{ color: 'var(--accent)' }} /> Read-Only Client Portal
+                      </div>
+                      <div className="lp-pv-sub">Strictly filtered response showing only Admin-approved project items</div>
+                    </div>
+                    <span className="lp-pv-chip" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                      <Calendar size={12} /> Delivery Date
                     </span>
-                    <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-1)' }}>{label}</div>
-                    <div style={{ fontSize: 11.5, color: 'var(--text-3)', marginTop: 4, lineHeight: 1.4 }}>{note}</div>
                   </div>
-                ))}
-              </div>
 
-              <div className="lp-preview-lower">
-                <div
-                  style={{
-                    background: 'var(--bg-elevated)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 12,
-                    padding: 15,
-                    textAlign: 'left',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 10,
-                  }}
-                >
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-1)' }}>Project Tabs</div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {['Overview', 'Kanban', 'Tracker', 'Analytics', 'Activity', 'Meetings', 'GitHub', 'Client Portal', 'Settings'].map((name) => (
-                      <span
-                        key={name}
-                        style={{
-                          fontSize: 11.5,
-                          fontWeight: 600,
-                          color: name === 'Client Portal' ? 'var(--accent)' : 'var(--text-2)',
-                          background: 'var(--bg-card)',
-                          border: '1px solid var(--border-subtle)',
-                          padding: '5px 10px',
-                          borderRadius: 8,
-                        }}
-                      >
-                        {name}
-                      </span>
-                    ))}
-                  </div>
-                  <p style={{ fontSize: 12, color: 'var(--text-3)', lineHeight: 1.5, marginTop: 4 }}>
-                    Every internal module stays isolated from the client-facing portal. Clients only see
-                    milestones, updates, and deliverables explicitly approved and published by an Admin.
-                  </p>
-                </div>
-
-                <div
-                  style={{
-                    background: 'var(--bg-elevated)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 12,
-                    padding: 15,
-                    textAlign: 'left',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 10,
-                  }}
-                >
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-1)' }}>Connected Clients</div>
-                  {[
-                    { name: 'Next.js Web Workspace', desc: 'Dashboard, Kanban, Tracker, Analytics, Admin Portal' },
-                    { name: 'Flutter Mobile App', desc: 'Android APK with biometric login & shared AI API' },
-                    { name: 'VS Code Extension', desc: 'Branch & file edit activity tracking' },
-                  ].map((item) => (
-                    <div
-                      key={item.name}
-                      style={{
-                        padding: '9px 11px',
-                        borderRadius: 9,
-                        background: 'var(--bg-card)',
-                        border: '1px solid var(--border-subtle)',
-                      }}
-                    >
-                      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-1)' }}>{item.name}</div>
-                      <div style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 2 }}>{item.desc}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </>
-          )}
-
-          {tab === 'kanban' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'left' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                <div>
-                  <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--text-1)' }}>Kanban Board Structure</div>
-                  <div style={{ fontSize: 11.5, color: 'var(--text-3)' }}>Illustrative tasks showing ticket IDs, priorities, and module tags</div>
-                </div>
-                <span className="lp-status lp-status-available">Drag & Drop</span>
-              </div>
-
-              <div className="lp-preview-kanban">
-                {KANBAN_COLUMNS.map((col) => (
-                  <div key={col.id} className="lp-preview-col">
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        paddingBottom: 8,
-                        borderBottom: '1px solid var(--border-subtle)',
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{ width: 8, height: 8, borderRadius: '50%', background: col.color }} />
-                        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-1)' }}>{col.label}</span>
-                      </div>
-                      <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-3)' }}>
-                        {col.tasks.length}
-                      </span>
-                    </div>
-
-                    {col.tasks.map((task) => (
-                      <div
-                        key={task.id}
-                        style={{
-                          background: 'var(--bg-elevated)',
-                          border: '1px solid var(--border)',
-                          borderLeft: `3px solid ${PRIORITY_BORDER[task.priority]}`,
-                          borderRadius: 8,
-                          padding: 10,
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: 6,
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                          <span className="mono" style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-3)' }}>
-                            {task.id}
-                          </span>
-                          <span
-                            style={{
-                              fontSize: 9.5,
-                              fontWeight: 600,
-                              color: 'var(--text-2)',
-                              background: 'var(--bg-card)',
-                              border: '1px solid var(--border-subtle)',
-                              padding: '1px 6px',
-                              borderRadius: 4,
-                            }}
-                          >
-                            {task.module}
-                          </span>
+                  <div className="lp-preview-lower">
+                    <div className="lp-pv-panel">
+                      <div className="lp-pv-panel-head">Shared With Client</div>
+                      {[
+                        { label: 'Weighted completion %', sub: 'Calculated from approved milestones', Icon: CheckCircle2 },
+                        { label: 'Milestone schedule & status', sub: 'Completed and upcoming items', Icon: Clock },
+                        { label: 'Published progress timeline', sub: 'Edited & approved summaries only', Icon: FileText },
+                        { label: 'Approved deliverables', sub: 'Documents & links explicitly released', Icon: Shield },
+                      ].map(({ label, sub, Icon }) => (
+                        <div key={label} style={{ display: 'flex', gap: 9, alignItems: 'flex-start', padding: '8px 10px', borderRadius: 8, background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}>
+                          <Icon size={14} style={{ color: 'var(--accent)', flexShrink: 0, marginTop: 2 }} />
+                          <div>
+                            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-1)' }}>{label}</div>
+                            <div style={{ fontSize: 11, color: 'var(--text-3)' }}>{sub}</div>
+                          </div>
                         </div>
-                        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-1)', lineHeight: 1.38 }}>
-                          {task.title}
+                      ))}
+                    </div>
+
+                    <div className="lp-pv-panel">
+                      <div className="lp-pv-panel-head">Kept Strictly Private</div>
+                      {[
+                        'Internal tasks & descriptions',
+                        'Developer chat & discussions',
+                        'Private meeting notes',
+                        'GitHub diffs & source code',
+                        'Employee & performance records',
+                        'Other organisations & clients',
+                      ].map((item) => (
+                        <div key={item} style={{ fontSize: 12, color: 'var(--text-2)', padding: '7px 10px', borderRadius: 8, background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}>
+                          ✕ {item}
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {tab === 'portal' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'left' }}>
-              <div
-                style={{
-                  background: 'var(--bg-elevated)',
-                  border: '1px solid var(--border)',
-                  borderRadius: 12,
-                  padding: 16,
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: 12,
-                  flexWrap: 'wrap',
-                }}
-              >
-                <div>
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 700, color: 'var(--accent)', marginBottom: 4 }}>
-                    <Lock size={12} /> Read-Only Approved Client View
-                  </div>
-                  <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--text-1)' }}>Example Client Project</div>
-                  <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 2 }}>
-                    Only Admin-approved descriptions, milestones, timeline updates, and deliverables are shown.
-                  </div>
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--text-2)', display: 'inline-flex', alignItems: 'center', gap: 6, background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', padding: '7px 11px', borderRadius: 8 }}>
-                  <Calendar size={13} /> Target delivery date
-                </div>
-              </div>
-
-              <div className="lp-preview-lower">
-                <div
-                  style={{
-                    background: 'var(--bg-elevated)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 12,
-                    padding: 14,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 10,
-                  }}
-                >
-                  <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-1)' }}>Visible to Clients</div>
-                  {[
-                    { label: 'Overall completion percentage', detail: 'Weighted formula from approved milestones only', Icon: CheckCircle2 },
-                    { label: 'Milestone statuses & dates', detail: 'Completed and upcoming approved milestones', Icon: Clock },
-                    { label: 'Approved progress timeline', detail: 'Published client-facing summaries only', Icon: FileText },
-                    { label: 'Approved deliverables', detail: 'Documents & links explicitly marked visible', Icon: Shield },
-                  ].map(({ label, detail, Icon }) => (
-                    <div key={label} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: 9, padding: 10 }}>
-                      <Icon size={14} style={{ color: 'var(--success)', flexShrink: 0, marginTop: 2 }} />
-                      <div>
-                        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-1)' }}>{label}</div>
-                        <div style={{ fontSize: 11, color: 'var(--text-3)' }}>{detail}</div>
-                      </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-
-                <div
-                  style={{
-                    background: 'var(--bg-elevated)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 12,
-                    padding: 14,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 8,
-                  }}
-                >
-                  <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-1)' }}>Always Excluded</div>
-                  {[
-                    'Internal task descriptions',
-                    'Team chat & discussions',
-                    'Private meeting notes',
-                    'GitHub commit diffs & source code',
-                    'Developer performance metrics',
-                    'Internal audit logs & notes',
-                  ].map((item) => (
-                    <div key={item} style={{ fontSize: 12, color: 'var(--text-2)', padding: '7px 10px', borderRadius: 8, background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}>
-                      ✕ {item}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
+                  </div>
+                </>
+              )}
+            </motion.div>
+          </AnimatePresence>
         </div>
       </div>
     </div>

@@ -7,6 +7,7 @@ export interface WriteAuditLogInput {
   entityId: string;
   projectId?: string | null;
   clientId?: string | null;
+  organisationId?: string | null;
   actorUid: string;
   actorEmail?: string | null;
   actorRole: string;
@@ -26,6 +27,7 @@ export async function writeAuditLog(input: WriteAuditLogInput): Promise<void> {
       entityId: input.entityId,
       projectId: input.projectId ?? null,
       clientId: input.clientId ?? null,
+      organisationId: input.organisationId ?? null,
       actorUid: input.actorUid,
       actorEmail: input.actorEmail ?? null,
       actorRole: input.actorRole,

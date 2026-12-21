@@ -87,7 +87,7 @@ class ProjectDetailScreen extends StatelessWidget {
                         Text('Recent Tasks', style: GoogleFonts.raleway(fontWeight: FontWeight.w800, fontSize: 16, color: Theme.of(context).colorScheme.onSurface)),
                         GestureDetector(
                           onTap: () => context.go('/projects/$projectId/kanban'),
-                          child: Text('View board →', style: TextStyle(color: Color(0xFFF59E0B), fontSize: 12, fontWeight: FontWeight.w700)),
+                          child: Text('Open Workboard →', style: TextStyle(color: Color(0xFFF59E0B), fontSize: 12, fontWeight: FontWeight.w700)),
                         ),
                       ],
                     ),
@@ -384,18 +384,14 @@ class _ProjectDropdownTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final uid = FirebaseAuth.instance.currentUser?.uid;
-    final email = FirebaseAuth.instance.currentUser?.email ?? '';
-    final isSuperAdmin = email == 'shivaprakash3115@gmail.com';
 
     if (uid == null) {
       return Text(currentProjectName, style: GoogleFonts.raleway(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface, fontSize: 18));
     }
 
-    final projectsStream = isSuperAdmin
-        ? FirebaseFirestore.instance.collection('projects').snapshots()
-        : FirebaseFirestore.instance.collection('projects')
-              .where('members.$uid.role', whereIn: ['admin', 'member', 'viewer'])
-              .snapshots();
+    final projectsStream = FirebaseFirestore.instance.collection('projects')
+        .where('members.$uid.role', whereIn: ['admin', 'member', 'viewer'])
+        .snapshots();
 
     return StreamBuilder<QuerySnapshot>(
       stream: projectsStream,

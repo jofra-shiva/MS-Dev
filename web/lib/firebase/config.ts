@@ -1,5 +1,5 @@
 import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
-import { getAuth, Auth, GoogleAuthProvider } from 'firebase/auth';
+import { getAuth, Auth, GoogleAuthProvider, setPersistence, browserLocalPersistence } from 'firebase/auth';
 import { getFirestore, Firestore } from 'firebase/firestore';
 import { getMessaging, isSupported } from 'firebase/messaging';
 
@@ -28,6 +28,13 @@ const app: FirebaseApp | null = isFirebaseConfigured
 export const auth: Auth = (app ? getAuth(app) : null) as unknown as Auth;
 export const db: Firestore = (app ? getFirestore(app) : null) as unknown as Firestore;
 export const googleProvider = new GoogleAuthProvider();
+
+// Ensure Firebase Auth persists sessions across page refreshes and browser restarts.
+if (typeof window !== 'undefined' && auth) {
+  setPersistence(auth, browserLocalPersistence).catch(() => {
+    // Browser storage may be restricted (e.g., private mode)
+  });
+}
 
 // Storage is only available on Firebase Blaze (paid) plan.
 // On the free Spark plan, storage is null — file upload features are disabled.

@@ -414,15 +414,167 @@ export interface ProjectDeliverable {
 export interface AuditLogEntry {
   id: string;
   action: string;
-  entityType: 'client' | 'project' | 'milestone' | 'progress_update' | 'deliverable' | 'access_token';
+  entityType:
+    | 'client'
+    | 'project'
+    | 'milestone'
+    | 'progress_update'
+    | 'deliverable'
+    | 'access_token'
+    | 'organisation'
+    | 'organisation_member'
+    | 'organisation_invitation'
+    | 'organisation_join_request'
+    | 'organisation_request';
   entityId: string;
   projectId: string | null;
   clientId: string | null;
+  organisationId?: string | null;
   actorUid: string;
   actorEmail: string | null;
   actorRole: string;
   details: Record<string, unknown>;
   createdAt: string;
+}
+
+// ─────────────────────────────────────────────
+// Organisation-First Workspace
+// ─────────────────────────────────────────────
+export type OrganisationRole = 'owner' | 'admin' | 'manager' | 'member' | 'viewer';
+
+export type OrganisationType =
+  | 'Software Company'
+  | 'Digital Agency'
+  | 'Freelancer'
+  | 'College / Student Team'
+  | 'Other';
+
+export type TeamSizeOption = '1-5' | '6-20' | '21-50' | '50+';
+
+/** Reserved for future paid plans — never required during signup. */
+export interface OrganisationBillingInfo {
+  billingEmail?: string | null;
+  billingAddress?: string | null;
+  gstNumber?: string | null;
+}
+
+export interface OrganisationPortalDefaults {
+  accessMode: 'link' | 'account' | 'both';
+  defaultExpiryDays: number;
+  showDeliveryDate: boolean;
+  showDeliverables: boolean;
+  milestones: Array<{ title: string; weight: number }>;
+}
+
+export interface Organisation {
+  id: string;
+  name: string;
+  slug: string;
+  logoUrl: string | null;
+  industry: string;
+  organisationType?: OrganisationType | string;
+  teamSize?: TeamSizeOption | string | null;
+  website: string | null;
+  contactInfo: string | null;
+  phone?: string | null;
+  workEmail?: string | null;
+  ownerName?: string | null;
+  ownerEmail?: string | null;
+  country?: string | null;
+  timezone?: string | null;
+  githubOrgName?: string | null;
+  termsAcceptedAt?: string | null;
+  privacyAcceptedAt?: string | null;
+  onboardingStep?: number;
+  onboardingCompleted?: boolean;
+  portalDefaults?: OrganisationPortalDefaults | null;
+  billing?: OrganisationBillingInfo | null;
+  ownerUid: string;
+  allowJoinRequests: boolean;
+  memberCount?: number;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface OrganisationSummary {
+  id: string;
+  name: string;
+  slug: string;
+  logoUrl: string | null;
+  industry: string;
+  organisationType?: string;
+  onboardingStep?: number;
+  onboardingCompleted?: boolean;
+  role: OrganisationRole;
+  ownerUid: string;
+  allowJoinRequests: boolean;
+}
+
+export interface OrganisationMember {
+  uid: string;
+  email: string;
+  displayName: string;
+  photoURL: string;
+  role: OrganisationRole;
+  status: 'active' | 'suspended' | 'disabled';
+  statusChangedBy?: {
+    name: string;
+    role: string;
+    reason?: string;
+    organisationName?: string | null;
+    at?: string | null;
+  } | null;
+  joinedAt: string | null;
+  invitedBy: string | null;
+}
+
+export interface OrganisationInvitation {
+  id: string;
+  orgId: string;
+  orgName: string;
+  email: string;
+  role: Exclude<OrganisationRole, 'owner'>;
+  status: 'pending' | 'accepted' | 'revoked' | 'expired';
+  invitedBy: string;
+  invitedByName: string;
+  createdAt: string | null;
+  expiresAt: string | null;
+  acceptedAt: string | null;
+}
+
+export interface OrganisationJoinRequest {
+  id: string;
+  orgId: string;
+  uid: string;
+  email: string;
+  displayName: string;
+  photoURL: string;
+  message: string;
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+}
+
+export interface OrganisationRegistrationRequest {
+  id: string;
+  name: string;
+  slug: string;
+  organisationType: string;
+  teamSize: string;
+  phone: string | null;
+  website: string | null;
+  description: string | null;
+  ownerUid: string;
+  ownerName: string;
+  ownerEmail: string;
+  emailVerified: boolean;
+  status: 'pending_approval' | 'approved' | 'rejected';
+  rejectionReason: string | null;
+  approvedOrgId: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  createdAt: string | null;
 }
 
 export type PaymentMethod = 'upi' | 'bank_transfer' | 'cash' | 'card' | 'other';

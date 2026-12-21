@@ -235,17 +235,28 @@ export async function POST(req: NextRequest) {
             updatedAt: serverTimestamp(),
           });
 
-          // Notify assignee if set
+          // Notify assignee via trusted Admin SDK notification engine (deduplicated per commit SHA)
           if (task.assigneeId) {
             try {
-              const { createNotification } = await import('@/lib/firebase/firestore');
-              await createNotification(task.assigneeId, {
+              const { sendInAppNotification } = await import('@/lib/server/notifications');
+              await sendInAppNotification({
+                recipientUserId: task.assigneeId,
+                orgId: projectData.orgId ? String(projectData.orgId) : null,
+                actorUserId: 'github-webhook',
+                actorName: `GitHub (${pusher})`,
+                actorPhotoURL: `https://github.com/${payload.sender?.login || 'ghost'}.png`,
                 type: 'commit',
-                title: '🐙 Code Pushed to GitHub',
-                body: `"${task.title}" was auto-moved to GitHub Pushed. Commit: "${message.split('\n')[0].slice(0, 80)}"`,
+                category: 'github',
+                title: 'Code pushed to GitHub',
+                message: `"${task.title}" was auto-moved to GitHub Pushed. Commit: "${message.split('\n')[0].slice(0, 80)}"`,
+                relatedEntityType: 'task',
+                relatedEntityId: task.id,
                 projectId,
                 taskId: task.id,
+                actionUrl: `/projects/${encodeURIComponent(projectId)}/kanban?ticket=${encodeURIComponent(task.id)}`,
                 metadata: { commitSha: commit.id, branch, reason: match.reason },
+                idempotencyKey: `gh:${commit.id}:${task.id}`,
+                allowSelf: true,
               });
             } catch (e) {
               console.error('[Webhook] Failed to send notification:', e);

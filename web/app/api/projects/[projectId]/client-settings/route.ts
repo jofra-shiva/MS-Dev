@@ -97,6 +97,8 @@ export async function PATCH(
     };
 
     if (data.clientId !== undefined) {
+      const previousClientId = projectData.clientId ? String(projectData.clientId) : null;
+
       if (data.clientId) {
         const clientSnap = await adminDb.collection('clients').doc(data.clientId).get();
         if (!clientSnap.exists) return jsonError('Referenced client not found', 404);
@@ -105,6 +107,38 @@ export async function PATCH(
           updatedAt: admin.firestore.FieldValue.serverTimestamp(),
         });
       }
+
+      // If client was removed or replaced, unlink previous client and revoke its active tokens for this project.
+      if (previousClientId && previousClientId !== data.clientId) {
+        await adminDb
+          .collection('clients')
+          .doc(previousClientId)
+          .update({
+            projectIds: admin.firestore.FieldValue.arrayRemove(projectId),
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          })
+          .catch(() => {});
+
+        const oldTokens = await adminDb
+          .collection('client_access_tokens')
+          .where('projectId', '==', projectId)
+          .where('clientId', '==', previousClientId)
+          .get();
+
+        if (!oldTokens.empty) {
+          const revokeBatch = adminDb.batch();
+          for (const tDoc of oldTokens.docs) {
+            if (!tDoc.data().revokedAt) {
+              revokeBatch.update(tDoc.ref, {
+                revokedAt: admin.firestore.FieldValue.serverTimestamp(),
+                revokedBy: user.uid,
+              });
+            }
+          }
+          await revokeBatch.commit();
+        }
+      }
+
       updates.clientId = data.clientId;
     }
 

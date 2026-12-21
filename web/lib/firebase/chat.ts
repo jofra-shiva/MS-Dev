@@ -16,7 +16,7 @@ import {
   limit,
   increment
 } from 'firebase/firestore';
-import { db } from './config';
+import { auth, db } from './config';
 import { Chat, ChatMessage, MSDEVUser } from '@/types';
 
 // ============================================================
@@ -110,6 +110,27 @@ export const sendMessage = async (
     });
 
     await updateDoc(chatRef, updates);
+
+    // Non-blocking in-app notification to chat participants only
+    if (typeof window !== 'undefined' && auth?.currentUser) {
+      auth.currentUser
+        .getIdToken()
+        .then((token) =>
+          fetch('/api/notifications/event', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              event: 'message_received',
+              chatId,
+              message: text.trim() || (mediaType ? `Sent a ${mediaType}` : 'Sent a message'),
+            }),
+          })
+        )
+        .catch(() => {});
+    }
   }
 };
 
@@ -223,17 +244,20 @@ export const uploadChatMedia = async (chatId: string, file: File, type: 'image' 
 import { Project } from '@/types';
 
 export const syncProjectGroupChats = async (projects: Project[]) => {
+  const currentUid = auth?.currentUser?.uid;
+  if (!currentUid) return;
+
   for (const project of projects) {
     if (!project || !project.id || !project.members) continue;
 
-    const chatId = `project_${project.id}`;
-    const chatRef = doc(db, 'chats', chatId);
-    const snap = await getDoc(chatRef);
-    
     const memberUids = Object.keys(project.members).filter(
       (uid) => project.members[uid] !== null && project.members[uid] !== undefined
     );
-    const participantDetails: Record<string, any> = {};
+    if (!memberUids.includes(currentUid)) continue;
+
+    const chatId = `project_${project.id}`;
+    const chatRef = doc(db, 'chats', chatId);
+    const participantDetails: Record<string, { displayName: string; photoURL: string; email: string }> = {};
     for (const uid of memberUids) {
       const m = project.members[uid];
       participantDetails[uid] = {
@@ -243,26 +267,32 @@ export const syncProjectGroupChats = async (projects: Project[]) => {
       };
     }
 
-    if (!snap.exists()) {
-      await setDoc(chatRef, {
-        id: chatId,
-        type: 'group',
-        projectId: project.id,
-        name: `${project.name} Team`,
-        participants: memberUids,
-        participantDetails,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
-      });
-    } else {
-      const chatData = snap.data() as Chat;
-      const newParticipants = Array.from(new Set([...(chatData.participants || []), ...memberUids]));
-      
-      await updateDoc(chatRef, {
-        participants: newParticipants,
-        participantDetails: { ...(chatData.participantDetails || {}), ...participantDetails },
-        name: `${project.name} Team`
-      });
+    try {
+      const snap = await getDoc(chatRef);
+      if (!snap.exists()) {
+        await setDoc(chatRef, {
+          id: chatId,
+          type: 'group',
+          projectId: project.id,
+          name: `${project.name} Team`,
+          participants: memberUids,
+          participantDetails,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      } else {
+        const chatData = snap.data() as Chat;
+        const newParticipants = Array.from(new Set([...(chatData.participants || []), ...memberUids]));
+        await updateDoc(chatRef, {
+          participants: newParticipants,
+          participantDetails: { ...(chatData.participantDetails || {}), ...participantDetails },
+          name: `${project.name} Team`
+        });
+      }
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code;
+      // Avoid crashing /messages with a permission overlay when a chat doc is missing or rules aren't synced yet.
+      console.warn(`[Chat] Skipped syncing group chat ${chatId}:`, code || err);
     }
   }
 };

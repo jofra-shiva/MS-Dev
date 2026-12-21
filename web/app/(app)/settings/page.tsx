@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import Select from '@/components/ui/Select';
 import { useAuth } from '@/lib/hooks/useAuth';
+import { clearClientSessionArtifacts } from '@/lib/firebase/auth';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase/config';
 import { updatePassword } from 'firebase/auth';
@@ -17,9 +18,63 @@ export default function SettingsPage() {
   const [isProfileEditing, setIsProfileEditing] = useState(false);
   const [isGithubEditing, setIsGithubEditing] = useState(false);
 
-  // Security / password state
+  // Security / password & delete state
   const [newPassword, setNewPassword] = useState('');
   const [changingPassword, setChangingPassword] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+
+  const handleDeleteAccount = async () => {
+    if (!user) return;
+    const confirmed = window.confirm(
+      'Permanently delete your MSDev account? This removes your profile and non-owner memberships and cannot be undone.'
+    );
+    if (!confirmed) return;
+    setDeletingAccount(true);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch('/api/auth/account', {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || 'Could not delete account');
+        return;
+      }
+      clearClientSessionArtifacts();
+      toast.success('Your account has been deleted');
+      window.location.href = '/';
+    } catch {
+      toast.error('Network error while deleting account');
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
+
+  const [notifPrefs, setNotifPrefs] = useState<Record<string, boolean>>({
+    tasks: true,
+    projects: true,
+    messages: true,
+    meetings: true,
+    github: true,
+    client_portal: true,
+    organisation: true,
+  });
+
+  const handleToggleNotifCategory = async (category: string) => {
+    if (!user) return;
+    const next = { ...notifPrefs, [category]: notifPrefs[category] === false };
+    setNotifPrefs(next);
+    try {
+      await updateDoc(doc(db, 'users', user.uid), {
+        notificationPreferences: next,
+      });
+      toast.success('Notification preference saved');
+    } catch {
+      toast.error('Failed to save preference');
+      setNotifPrefs(notifPrefs);
+    }
+  };
 
   const [formData, setFormData] = useState({
     displayName: '',
@@ -43,6 +98,9 @@ export default function SettingsPage() {
         let fetchedData: any = {};
         if (snap.exists()) {
           fetchedData = snap.data();
+          if (fetchedData.notificationPreferences && typeof fetchedData.notificationPreferences === 'object') {
+            setNotifPrefs((prev) => ({ ...prev, ...fetchedData.notificationPreferences }));
+          }
           if (fetchedData.theme && (fetchedData.theme === 'dark' || fetchedData.theme === 'light')) {
             document.documentElement.setAttribute('data-theme', fetchedData.theme);
             localStorage.setItem('theme', fetchedData.theme);
@@ -233,6 +291,35 @@ export default function SettingsPage() {
                 </div>
 
               </div>
+
+
+              <div style={{ padding: 18, background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-1)' }}>Category Preferences</div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 12 }}>
+                  {[
+                    { key: 'tasks', label: 'Tasks & Workboard' },
+                    { key: 'projects', label: 'Projects & Milestones' },
+                    { key: 'messages', label: 'Messages & Mentions' },
+                    { key: 'meetings', label: 'Meetings' },
+                    { key: 'github', label: 'GitHub Activity' },
+                    { key: 'client_portal', label: 'Client Portal' },
+                    { key: 'organisation', label: 'Organisation & Team' },
+                  ].map((cat) => (
+                    <label key={cat.key} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--text-2)', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={notifPrefs[cat.key] !== false}
+                        onChange={() => handleToggleNotifCategory(cat.key)}
+                        style={{ width: 16, height: 16, accentColor: 'var(--accent)' }}
+                      />
+                      <span>{cat.label}</span>
+                    </label>
+                  ))}
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--text-3)' }}>
+                  Critical security notifications remain enabled and cannot be muted.
+                </div>
+              </div>
             </motion.div>
 
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
@@ -282,6 +369,35 @@ export default function SettingsPage() {
                   </div>
                 </div>
               </div>
+
+
+              <div style={{ padding: 18, background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-1)' }}>Category Preferences</div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 12 }}>
+                  {[
+                    { key: 'tasks', label: 'Tasks & Workboard' },
+                    { key: 'projects', label: 'Projects & Milestones' },
+                    { key: 'messages', label: 'Messages & Mentions' },
+                    { key: 'meetings', label: 'Meetings' },
+                    { key: 'github', label: 'GitHub Activity' },
+                    { key: 'client_portal', label: 'Client Portal' },
+                    { key: 'organisation', label: 'Organisation & Team' },
+                  ].map((cat) => (
+                    <label key={cat.key} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--text-2)', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={notifPrefs[cat.key] !== false}
+                        onChange={() => handleToggleNotifCategory(cat.key)}
+                        style={{ width: 16, height: 16, accentColor: 'var(--accent)' }}
+                      />
+                      <span>{cat.label}</span>
+                    </label>
+                  ))}
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--text-3)' }}>
+                  Critical security notifications remain enabled and cannot be muted.
+                </div>
+              </div>
             </motion.div>
 
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
@@ -311,6 +427,34 @@ export default function SettingsPage() {
                 >
                   {saving ? 'Saving...' : 'Save Changes'}
                 </button>
+              </div>
+
+              <div style={{ padding: 18, background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-1)' }}>Category Preferences</div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 12 }}>
+                  {[
+                    { key: 'tasks', label: 'Tasks & Workboard' },
+                    { key: 'projects', label: 'Projects & Milestones' },
+                    { key: 'messages', label: 'Messages & Mentions' },
+                    { key: 'meetings', label: 'Meetings' },
+                    { key: 'github', label: 'GitHub Activity' },
+                    { key: 'client_portal', label: 'Client Portal' },
+                    { key: 'organisation', label: 'Organisation & Team' },
+                  ].map((cat) => (
+                    <label key={cat.key} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--text-2)', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={notifPrefs[cat.key] !== false}
+                        onChange={() => handleToggleNotifCategory(cat.key)}
+                        style={{ width: 16, height: 16, accentColor: 'var(--accent)' }}
+                      />
+                      <span>{cat.label}</span>
+                    </label>
+                  ))}
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--text-3)' }}>
+                  Critical security notifications remain enabled and cannot be muted.
+                </div>
               </div>
             </motion.div>
 
@@ -354,6 +498,35 @@ export default function SettingsPage() {
                   </button>
                 </div>
               </div>
+
+
+              <div style={{ padding: 18, background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-1)' }}>Category Preferences</div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 12 }}>
+                  {[
+                    { key: 'tasks', label: 'Tasks & Workboard' },
+                    { key: 'projects', label: 'Projects & Milestones' },
+                    { key: 'messages', label: 'Messages & Mentions' },
+                    { key: 'meetings', label: 'Meetings' },
+                    { key: 'github', label: 'GitHub Activity' },
+                    { key: 'client_portal', label: 'Client Portal' },
+                    { key: 'organisation', label: 'Organisation & Team' },
+                  ].map((cat) => (
+                    <label key={cat.key} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--text-2)', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={notifPrefs[cat.key] !== false}
+                        onChange={() => handleToggleNotifCategory(cat.key)}
+                        style={{ width: 16, height: 16, accentColor: 'var(--accent)' }}
+                      />
+                      <span>{cat.label}</span>
+                    </label>
+                  ))}
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--text-3)' }}>
+                  Critical security notifications remain enabled and cannot be muted.
+                </div>
+              </div>
             </motion.div>
 
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
@@ -384,6 +557,62 @@ export default function SettingsPage() {
                   >
                     {changingPassword ? 'Saving…' : 'Set Password'}
                   </button>
+                </div>
+              </div>
+
+              <div className="settings-row-horiz" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 20, background: 'var(--bg-card)', border: '1px solid rgba(239,68,68,0.35)', borderRadius: 12 }}>
+                <div style={{ flex: 1, marginRight: 24 }}>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--danger)', marginBottom: 6 }}>Delete Account</div>
+                  <div style={{ fontSize: 12, color: 'var(--text-3)' }}>
+                    Permanently delete your MSDev profile and login. If you own an organisation with other members, transfer ownership or remove members first.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleDeleteAccount}
+                  disabled={deletingAccount}
+                  style={{
+                    padding: '10px 20px',
+                    fontSize: 13,
+                    borderRadius: 8,
+                    fontWeight: 600,
+                    background: 'rgba(239,68,68,0.12)',
+                    color: 'var(--danger)',
+                    border: '1px solid rgba(239,68,68,0.35)',
+                    cursor: deletingAccount ? 'not-allowed' : 'pointer',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {deletingAccount ? 'Deleting…' : 'Delete Account'}
+                </button>
+              </div>
+
+
+              <div style={{ padding: 18, background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-1)' }}>Category Preferences</div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 12 }}>
+                  {[
+                    { key: 'tasks', label: 'Tasks & Workboard' },
+                    { key: 'projects', label: 'Projects & Milestones' },
+                    { key: 'messages', label: 'Messages & Mentions' },
+                    { key: 'meetings', label: 'Meetings' },
+                    { key: 'github', label: 'GitHub Activity' },
+                    { key: 'client_portal', label: 'Client Portal' },
+                    { key: 'organisation', label: 'Organisation & Team' },
+                  ].map((cat) => (
+                    <label key={cat.key} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--text-2)', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={notifPrefs[cat.key] !== false}
+                        onChange={() => handleToggleNotifCategory(cat.key)}
+                        style={{ width: 16, height: 16, accentColor: 'var(--accent)' }}
+                      />
+                      <span>{cat.label}</span>
+                    </label>
+                  ))}
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--text-3)' }}>
+                  Critical security notifications remain enabled and cannot be muted.
                 </div>
               </div>
             </motion.div>

@@ -66,6 +66,65 @@ function triggerTaskEmailEvent(payload: {
   })();
 }
 
+/**
+ * Non-blocking authenticated call to the centralized server notification engine.
+ * Routes notifications through Firebase Admin SDK so Firestore security rules remain
+ * strictly locked to the recipient owner (eliminating cross-user permission-denied).
+ */
+export function triggerInAppNotificationEvent(payload: {
+  event:
+    | 'task_created'
+    | 'task_assigned'
+    | 'task_reassigned'
+    | 'task_status_changed'
+    | 'task_priority_changed'
+    | 'task_due_date_changed'
+    | 'task_completed'
+    | 'task_reopened'
+    | 'task_deleted'
+    | 'task_comment'
+    | 'task_move_request'
+    | 'task_move_approved'
+    | 'task_move_declined'
+    | 'project_updated'
+    | 'project_member_added'
+    | 'project_member_removed'
+    | 'project_completed'
+    | 'project_invitation'
+    | 'message_received'
+    | 'meeting_scheduled'
+    | 'meeting_updated'
+    | 'meeting_cancelled';
+  projectId?: string;
+  taskId?: string;
+  chatId?: string;
+  meetingId?: string;
+  recipientUserId?: string;
+  recipientEmail?: string;
+  title?: string;
+  message?: string;
+  metadata?: Record<string, unknown>;
+  eventNonce?: string;
+}) {
+  if (typeof window === 'undefined') return;
+  (async () => {
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      const currentUser = auth?.currentUser;
+      if (!currentUser) return;
+      const token = await currentUser.getIdToken();
+      headers.Authorization = `Bearer ${token}`;
+      await fetch('/api/notifications/event', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload),
+      });
+    } catch (err) {
+      console.warn('[Notifications] Background dispatch skipped:', err);
+    }
+  })();
+}
+
 // ─────────────────────────────────────────────
 // PROJECTS
 // ─────────────────────────────────────────────
@@ -173,22 +232,9 @@ export const subscribeToProject = (
 export const subscribeToUserProjects = (
   userId: string,
   callback: (projects: Project[]) => void,
-  email?: string | null
+  _email?: string | null
 ): Unsubscribe => {
-  if (email === 'shivaprakash3115@gmail.com') {
-    const q = query(collection(db, 'projects'));
-    return onSnapshot(
-      q,
-      (snap) => {
-        callback(snap.docs.map((d) => ({ ...d.data(), id: d.id } as Project)));
-      },
-      (err) => {
-        console.warn('[Firestore] Unable to subscribe to all projects:', err.code, err.message);
-        callback([]);
-      }
-    );
-  }
-
+  void _email;
   const q = query(
     collection(db, 'projects'),
     where(`members.${userId}.role`, 'in', ['admin', 'member', 'viewer', 'task_assigner'])
@@ -272,12 +318,23 @@ export async function createTask(projectId: string, data: Omit<Task, 'id' | 'pro
     );
   }
 
-  // Trigger automated email notifications (assignee + creator confirmation) without blocking task creation
+  // Trigger automated email + real-time in-app notifications without blocking task creation
   triggerTaskEmailEvent({
     projectId,
     taskId,
     event: 'created',
   });
+
+  if (data.assigneeId) {
+    triggerInAppNotificationEvent({
+      event: 'task_assigned',
+      projectId,
+      taskId,
+      recipientUserId: data.assigneeId,
+      title: `New task assigned: ${data.title}`,
+      message: `Priority: ${data.priority}${data.dueDate ? ` · Due ${toIsoDate(data.dueDate)?.slice(0, 10) || ''}` : ''}`,
+    });
+  }
 
   return taskId;
 }
@@ -321,7 +378,44 @@ export const updateTask = async (
           taskId,
           event: 'completed',
         });
+        triggerInAppNotificationEvent({
+          event: 'task_completed',
+          projectId,
+          taskId,
+          recipientUserId: oldTask.assigneeId || undefined,
+          title: `Task completed: ${oldTask.title}`,
+          message: `Marked as ${data.status.replace('_', ' ')}.`,
+        });
+      } else if (oldTask.status === 'completed' || oldTask.status === 'deployed') {
+        triggerInAppNotificationEvent({
+          event: 'task_reopened',
+          projectId,
+          taskId,
+          recipientUserId: oldTask.assigneeId || undefined,
+          title: `Task reopened: ${oldTask.title}`,
+          message: `Moved back to ${data.status.replace('_', ' ')}.`,
+        });
+      } else {
+        triggerInAppNotificationEvent({
+          event: 'task_status_changed',
+          projectId,
+          taskId,
+          recipientUserId: oldTask.assigneeId || undefined,
+          title: `Task status updated: ${oldTask.title}`,
+          message: `Moved from ${oldTask.status.replace('_', ' ')} to ${data.status.replace('_', ' ')}.`,
+        });
       }
+    }
+
+    if (data.priority && oldTask.priority !== data.priority) {
+      triggerInAppNotificationEvent({
+        event: 'task_priority_changed',
+        projectId,
+        taskId,
+        recipientUserId: oldTask.assigneeId || undefined,
+        title: `Task priority changed: ${oldTask.title}`,
+        message: `Priority updated from ${oldTask.priority} to ${data.priority}.`,
+      });
     }
     
     if (data.assigneeId !== undefined && oldTask.assigneeId !== data.assigneeId) {
@@ -333,6 +427,24 @@ export const updateTask = async (
           { taskId, title: data.title || oldTask.title, assigneeId: data.assigneeId, assigneeName: data.assigneeName },
           data.lastMovedBy?.uid
         );
+        triggerInAppNotificationEvent({
+          event: 'task_reassigned',
+          projectId,
+          taskId,
+          recipientUserId: data.assigneeId,
+          title: `Task assigned to you: ${data.title || oldTask.title}`,
+          message: `You were assigned to "${data.title || oldTask.title}".`,
+        });
+      }
+      if (oldTask.assigneeId && oldTask.assigneeId !== data.assigneeId) {
+        triggerInAppNotificationEvent({
+          event: 'task_reassigned',
+          projectId,
+          taskId,
+          recipientUserId: oldTask.assigneeId,
+          title: `Task reassigned: ${data.title || oldTask.title}`,
+          message: `"${data.title || oldTask.title}" is no longer assigned to you.`,
+        });
       }
 
       triggerTaskEmailEvent({
@@ -353,6 +465,16 @@ export const updateTask = async (
           event: 'due_date_changed',
           previousDueDate: prevDue,
         });
+        if (data.assigneeId || oldTask.assigneeId) {
+          triggerInAppNotificationEvent({
+            event: 'task_due_date_changed',
+            projectId,
+            taskId,
+            recipientUserId: (data.assigneeId || oldTask.assigneeId) || undefined,
+            title: `Due date updated: ${oldTask.title}`,
+            message: nextDue ? `New due date: ${nextDue.slice(0, 10)}` : 'Due date was cleared.',
+          });
+        }
       }
     }
   }
@@ -406,19 +528,20 @@ export const requestTaskMovePermission = async (
     moveRequests: arrayUnion(requesterId)
   });
 
-  // Create in-app notification
-  await createNotification(assigneeId, {
-    type: 'task_move_request',
-    title: 'Task Move Permission Requested',
-    body: `${requesterName} wants to move your task "${taskTitle || 'Unknown'}". Please review and approve.`,
+  // Create in-app notification via trusted server endpoint
+  triggerInAppNotificationEvent({
+    event: 'task_move_request',
     projectId,
     taskId,
+    recipientUserId: assigneeId,
+    title: 'Task Move Permission Requested',
+    message: `${requesterName} wants to move your task "${taskTitle || 'Unknown'}". Please review and approve.`,
     metadata: {
       requesterId,
       requesterName,
       assigneeId,
       taskTitle: taskTitle || 'Unknown',
-    }
+    },
   });
 
   // Send email if assigneeEmail is provided
@@ -457,13 +580,14 @@ export const approveTaskMovePermission = async (
     approvedMovers: arrayUnion(requesterId)
   });
 
-  // Notify the requester
-  await createNotification(requesterId, {
-    type: 'task_move_approved',
-    title: 'Permission Granted',
-    body: `You have been granted permission to move the task "${taskTitle || 'Unknown'}".`,
+  // Notify the requester via trusted server endpoint
+  triggerInAppNotificationEvent({
+    event: 'task_move_approved',
     projectId,
-    taskId
+    taskId,
+    recipientUserId: requesterId,
+    title: 'Permission Granted',
+    message: `You have been granted permission to move the task "${taskTitle || 'Unknown'}".`,
   });
 
   triggerTaskEmailEvent({
@@ -484,13 +608,14 @@ export const declineTaskMovePermission = async (
     moveRequests: arrayRemove(requesterId)
   });
 
-  // Notify the requester
-  await createNotification(requesterId, {
-    type: 'project_update',
-    title: 'Permission Declined',
-    body: `Your request to move the task "${taskTitle || 'Unknown'}" was declined.`,
+  // Notify the requester via trusted server endpoint
+  triggerInAppNotificationEvent({
+    event: 'task_move_declined',
     projectId,
-    taskId
+    taskId,
+    recipientUserId: requesterId,
+    title: 'Permission Declined',
+    message: `Your request to move the task "${taskTitle || 'Unknown'}" was declined.`,
   });
 };
 
@@ -517,6 +642,22 @@ export const addComment = async (
     ...data,
     createdAt: serverTimestamp(),
   });
+
+  // Look up task assignee and fire real-time comment + @mention notifications
+  try {
+    const taskSnap = await getDoc(doc(db, `projects/${projectId}/tasks/${taskId}`));
+    const taskData = taskSnap.exists() ? taskSnap.data() : null;
+    triggerInAppNotificationEvent({
+      event: 'task_comment',
+      projectId,
+      taskId,
+      recipientUserId: taskData?.assigneeId || undefined,
+      title: `New comment on ${taskData?.title || taskId}`,
+      message: data.text,
+    });
+  } catch {
+    // Non-blocking
+  }
 };
 
 export const subscribeToComments = (
@@ -592,42 +733,40 @@ export const createNotification = async (
     metadata?: any;
   }
 ) => {
+  // Route cross-user notifications through the trusted server endpoint
+  const currentUid = auth?.currentUser?.uid;
+  if (typeof window !== 'undefined' && currentUid && currentUid !== userId && data.projectId) {
+    triggerInAppNotificationEvent({
+      event: data.type === 'task_assigned' ? 'task_assigned' : data.type === 'task_completed' ? 'task_completed' : 'project_updated',
+      projectId: data.projectId,
+      taskId: data.taskId,
+      recipientUserId: userId,
+      title: data.title,
+      message: data.body,
+      metadata: data.metadata,
+    });
+    return;
+  }
   await addDoc(collection(db, `notifications/${userId}/items`), {
     ...data,
+    message: data.body,
+    actionUrl: data.link || null,
+    isRead: false,
     read: false,
+    readAt: null,
     createdAt: serverTimestamp(),
   });
 };
 
 export const subscribeToNotifications = (
   userId: string,
-  callback: (notifs: unknown[]) => void
+  callback: (notifs: unknown[]) => void,
+  limitCount = 50
 ): Unsubscribe => {
-  // Automatically clean up notifications older than 7 days
-  const cleanup = async () => {
-    try {
-      const cutoff = new Date();
-      cutoff.setDate(cutoff.getDate() - 7);
-      const cleanupQ = query(
-        collection(db, `notifications/${userId}/items`),
-        where('createdAt', '<', cutoff)
-      );
-      const snap = await getDocs(cleanupQ);
-      if (!snap.empty) {
-        const batch = writeBatch(db);
-        snap.forEach(d => batch.delete(d.ref));
-        await batch.commit();
-      }
-    } catch (e) {
-      console.error('Failed to cleanup old notifications', e);
-    }
-  };
-  cleanup();
-
   const q = query(
     collection(db, `notifications/${userId}/items`),
     orderBy('createdAt', 'desc'),
-    limit(30)
+    limit(limitCount)
   );
   return onSnapshot(
     q,
@@ -644,7 +783,41 @@ export const subscribeToNotifications = (
 export const markNotificationRead = async (userId: string, notifId: string) => {
   await updateDoc(doc(db, `notifications/${userId}/items/${notifId}`), {
     read: true,
+    isRead: true,
+    readAt: serverTimestamp(),
   });
+};
+
+export const markNotificationUnread = async (userId: string, notifId: string) => {
+  await updateDoc(doc(db, `notifications/${userId}/items/${notifId}`), {
+    read: false,
+    isRead: false,
+    readAt: null,
+  });
+};
+
+export const markAllNotificationsRead = async (userId: string) => {
+  const snap = await getDocs(collection(db, `notifications/${userId}/items`));
+  const batch = writeBatch(db);
+  snap.docs.forEach((d) => {
+    const data = d.data();
+    if (!data.read || !data.isRead) {
+      batch.update(d.ref, { read: true, isRead: true, readAt: serverTimestamp() });
+    }
+  });
+  await batch.commit();
+};
+
+export const deleteNotification = async (userId: string, notifId: string) => {
+  await deleteDoc(doc(db, `notifications/${userId}/items/${notifId}`));
+};
+
+export const clearAllNotifications = async (userId: string) => {
+  const snap = await getDocs(collection(db, `notifications/${userId}/items`));
+  if (snap.empty) return;
+  const batch = writeBatch(db);
+  snap.docs.forEach((d) => batch.delete(d.ref));
+  await batch.commit();
 };
 
 // ─────────────────────────────────────────────
@@ -676,19 +849,15 @@ export const inviteMember = async (
     expiresAt,
   });
 
-  // Try to find the user by email (case-insensitive) to send a notification
-  const userQ = query(collection(db, 'users'));
-  const snap = await getDocs(userQ);
-  const matchedUser = snap.docs.find(d => d.data().email?.toLowerCase() === email.toLowerCase());
-  
-  if (matchedUser) {
-    const uid = matchedUser.id;
-    await createNotification(uid, {
-      type: 'project_update',
-      title: 'New Project Invitation',
-      body: `${invitedByName} invited you to join ${projectName}.`,
-    });
-  }
+  // Route cross-user notification through the trusted Admin SDK endpoint
+  triggerInAppNotificationEvent({
+    event: 'project_invitation',
+    projectId,
+    recipientEmail: email,
+    title: 'New Project Invitation',
+    message: `${invitedByName} invited you to join ${projectName}.`,
+    eventNonce: invRef.id,
+  });
 };
 
 export const subscribeToMyInvitations = (
@@ -776,19 +945,14 @@ export async function createMeeting(projectId: string, data: Omit<import('@/type
     updatedAt: serverTimestamp(),
   });
 
-  // Notify all attendees
-  if (data.attendees && Array.isArray(data.attendees)) {
-    for (const uid of data.attendees) {
-      if (uid !== data.createdBy) {
-        await createNotification(uid, {
-          type: 'project_update',
-          title: 'New Meeting Scheduled',
-          body: `A new meeting "${data.name}" was scheduled.`,
-          link: data.link || undefined,
-        });
-      }
-    }
-  }
+  // Notify all project members via trusted server endpoint
+  triggerInAppNotificationEvent({
+    event: 'meeting_scheduled',
+    projectId,
+    meetingId: ref.id,
+    title: `Meeting scheduled: ${data.name}`,
+    message: `A new meeting "${data.name}" has been scheduled.`,
+  });
 
   // Send meeting invite to group chat
   await sendProjectSystemMessage(
@@ -808,10 +972,24 @@ export async function updateMeeting(projectId: string, meetingId: string, data: 
     ...data,
     updatedAt: serverTimestamp(),
   });
+  triggerInAppNotificationEvent({
+    event: 'meeting_updated',
+    projectId,
+    meetingId,
+    title: `Meeting updated: ${data.name || 'Meeting'}`,
+    message: data.link ? 'Meeting details or link were updated.' : 'Meeting schedule or details were updated.',
+  });
 }
 
 export async function deleteMeeting(projectId: string, meetingId: string) {
   await deleteDoc(doc(db, 'projects', projectId, 'meetings', meetingId));
+  triggerInAppNotificationEvent({
+    event: 'meeting_cancelled',
+    projectId,
+    meetingId,
+    title: 'Meeting cancelled',
+    message: 'A scheduled project meeting was cancelled.',
+  });
 }
 
 export function subscribeToMeetings(projectId: string, callback: (meetings: import('@/types').Meeting[]) => void) {

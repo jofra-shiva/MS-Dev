@@ -5,7 +5,12 @@ service cloud.firestore {
     // ── Helper Functions ──────────────────────────────────────
     function isAuthed() { return request.auth != null; }
     function isSuperAdmin() {
-      return request.auth != null && request.auth.token.email == 'shivaprakash3115@gmail.com';
+      return request.auth != null && (
+        request.auth.token.superAdmin == true ||
+        request.auth.token.role == 'super_admin' ||
+        (request.auth.token.email_verified == true &&
+          request.auth.token.email == 'jofrashivaa@gmail.com')
+      );
     }
     function isOwner(uid) { return isSuperAdmin() || request.auth.uid == uid; }
     
@@ -23,10 +28,31 @@ service cloud.firestore {
       return task.assigneeId == request.auth.uid && isMemberOrAbove(pid);
     }
 
-    // ── Users ─────────────────────────────────────────────────
+    // ── Users (ordinary users cannot self-promote or clear suspension) ──
     match /users/{userId} {
       allow read: if isAuthed();
-      allow write: if isOwner(userId);
+      allow create: if isSuperAdmin() || (
+        isAuthed() && request.auth.uid == userId &&
+        !request.resource.data.keys().hasAny(['platformRole', 'superAdmin', 'status'])
+      );
+      allow update: if isSuperAdmin() || (
+        isAuthed() && request.auth.uid == userId &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['platformRole', 'superAdmin', 'status'])
+      );
+      allow delete: if isSuperAdmin();
+    }
+
+    // ── Global Super Admin & RBAC Protected Collections (Admin SDK only) ──
+    match /platform_roles/{uid} {
+      allow read, write: if false;
+    }
+
+    match /platform_settings/{docId} {
+      allow read, write: if false;
+    }
+
+    match /roles/{roleId} {
+      allow read, write: if false;
     }
 
     // ── Projects ──────────────────────────────────────────────
@@ -132,14 +158,54 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // ── Centralized Outbound Email Logs (strictly Admin SDK only) ──
+    match /email_logs/{logId} {
+      allow read, write: if false;
+    }
+
     // ── AI Usage & Error Logs (strictly Admin SDK only) ──────────
     match /ai_usage_logs/{logId} {
       allow read, write: if false;
     }
 
-    // ── Notifications ─────────────────────────────────────────
+    // ── Organisations (strict isolation; writes via Admin SDK API routes only) ──
+    match /organisation_slugs/{slug} {
+      allow read, write: if false;
+    }
+
+    match /organisation_requests/{requestId} {
+      allow read, write: if false;
+    }
+
+    match /organisations/{orgId} {
+      allow read: if isSuperAdmin() || (
+        isAuthed() &&
+        exists(/databases/$(database)/documents/organisations/$(orgId)/members/$(request.auth.uid))
+      );
+      allow write: if false;
+
+      match /members/{memberUid} {
+        allow read: if isSuperAdmin() || (
+          isAuthed() &&
+          exists(/databases/$(database)/documents/organisations/$(orgId)/members/$(request.auth.uid))
+        );
+        allow write: if false;
+      }
+
+      // Token hashes and pending requests are strictly Admin SDK only
+      match /invitations/{invitationId} {
+        allow read, write: if false;
+      }
+
+      match /join_requests/{requestId} {
+        allow read, write: if false;
+      }
+    }
+
+    // ── Notifications (strictly owner-only read/manage; cross-user creation via Admin SDK) ──
     match /notifications/{userId}/items/{notifId} {
-      allow read, write: if isAuthed() && isOwner(userId);
+      allow read, update, delete: if isAuthed() && isOwner(userId);
+      allow create: if isAuthed() && isOwner(userId);
     }
 
     // ── Invitations ───────────────────────────────────────────
@@ -153,9 +219,11 @@ service cloud.firestore {
 
     // ── Chats & Messages ──────────────────────────────────────
     match /chats/{chatId} {
-      allow read: if isAuthed() && request.auth.uid in resource.data.participants;
+      allow read: if isSuperAdmin() || (isAuthed() && (
+        resource == null || request.auth.uid in resource.data.participants
+      ));
       allow create: if isAuthed() && request.auth.uid in request.resource.data.participants;
-      allow update: if isAuthed() && request.auth.uid in resource.data.participants;
+      allow update: if isSuperAdmin() || (isAuthed() && request.auth.uid in resource.data.participants);
       allow delete: if isSuperAdmin();
 
       match /messages/{messageId} {

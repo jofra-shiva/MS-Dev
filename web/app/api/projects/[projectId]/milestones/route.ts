@@ -116,6 +116,27 @@ export async function POST(
     await ref.set(record);
     const overallProgress = await recalculateAndSyncProjectProgress(projectId);
 
+    try {
+      const { getProjectMemberUids, sendInAppNotificationsBatch } = await import('@/lib/server/notifications');
+      const { uids, orgId, projectName } = await getProjectMemberUids(projectId);
+      await sendInAppNotificationsBatch(uids, {
+        orgId,
+        actorUserId: user.uid,
+        actorName: user.displayName,
+        type: 'milestone_created',
+        category: 'projects',
+        title: `Milestone added in ${projectName}`,
+        message: `"${data.title}" (${data.weight}% weight) was added.`,
+        relatedEntityType: 'milestone',
+        relatedEntityId: ref.id,
+        projectId,
+        actionUrl: `/projects/${encodeURIComponent(projectId)}/client-portal`,
+        idempotencyKey: `ms:create:${ref.id}`,
+      });
+    } catch {
+      // Non-blocking
+    }
+
     await writeAuditLog({
       action: 'milestone.created',
       entityType: 'milestone',

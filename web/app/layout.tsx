@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
 import './globals.css';
+import './landing.css';
 import { AuthProvider } from '@/lib/hooks/useAuth';
 import { Toaster } from 'react-hot-toast';
 
 export const metadata: Metadata = {
   title: 'MSDEV — Project Management for Teams',
-  description: 'Developer-focused project management platform with Kanban, issue tracking, and GitHub integration.',
-  keywords: 'project management, kanban, github integration, developer productivity, team collaboration',
+  description: 'Developer-focused project management platform with Workboard, issue tracking, and GitHub integration.',
+  keywords: 'project management, workboard, github integration, developer productivity, team collaboration',
   authors: [{ name: 'MSDEV Team' }],
   openGraph: {
     title: 'MSDEV',

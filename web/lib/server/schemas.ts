@@ -224,3 +224,142 @@ export function formatZodError(error: z.ZodError): string {
     })
     .join('; ');
 }
+
+// ─────────────────────────────────────────────
+// Organisation-First Workspace Schemas
+// ─────────────────────────────────────────────
+export const organisationRoleSchema = z.enum(['owner', 'admin', 'manager', 'member', 'viewer']);
+export const invitableOrganisationRoleSchema = z.enum(['admin', 'manager', 'member', 'viewer']);
+
+const optionalSafeUrl = z
+  .string()
+  .trim()
+  .refine(
+    (val) => val === '' || val.startsWith('https://') || val.startsWith('http://'),
+    { message: 'URL must start with http:// or https://' }
+  )
+  .optional()
+  .default('');
+
+export const createOrganisationSchema = z.object({
+  name: z.string().trim().min(2, 'Organisation name must be at least 2 characters').max(120),
+  logoUrl: optionalSafeUrl,
+  industry: z.string().trim().min(2, 'Industry or organisation type is required').max(100).optional().default('Software Company'),
+  organisationType: z
+    .enum(['Software Company', 'Digital Agency', 'Freelancer', 'College / Student Team', 'Other'])
+    .optional(),
+  teamSize: z.enum(['1-5', '6-20', '21-50', '50+']).nullable().optional(),
+  phone: z
+    .string()
+    .trim()
+    .refine((val) => val === '' || /^[+0-9()-]{7,20}$/.test(val), {
+      message: 'Enter a valid phone number',
+    })
+    .optional()
+    .default(''),
+  website: optionalSafeUrl,
+  contactInfo: z.string().trim().max(300).optional().default(''),
+  allowJoinRequests: z.boolean().optional().default(true),
+  acceptTerms: z.boolean().optional(),
+  acceptPrivacy: z.boolean().optional(),
+});
+
+export const updateOrganisationSchema = z.object({
+  name: z.string().trim().min(2).max(120).optional(),
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9][a-z0-9-]{1,46}[a-z0-9]$/, 'Slug must be 3–48 lowercase letters, numbers, or hyphens')
+    .optional(),
+  logoUrl: optionalSafeUrl.optional(),
+  industry: z.string().trim().min(2).max(100).optional(),
+  organisationType: z
+    .enum(['Software Company', 'Digital Agency', 'Freelancer', 'College / Student Team', 'Other'])
+    .optional(),
+  teamSize: z.enum(['1-5', '6-20', '21-50', '50+']).nullable().optional(),
+  phone: z.string().trim().max(25).optional(),
+  website: optionalSafeUrl.optional(),
+  contactInfo: z.string().trim().max(300).optional(),
+  country: z.string().trim().max(80).optional(),
+  timezone: z.string().trim().max(80).optional(),
+  githubOrgName: z.string().trim().max(100).optional(),
+  allowJoinRequests: z.boolean().optional(),
+  onboardingStep: z.number().int().min(1).max(6).optional(),
+  onboardingCompleted: z.boolean().optional(),
+  portalDefaults: z
+    .object({
+      accessMode: z.enum(['link', 'account', 'both']).default('link'),
+      defaultExpiryDays: z.number().int().min(1).max(365).default(30),
+      showDeliveryDate: z.boolean().default(true),
+      showDeliverables: z.boolean().default(true),
+      milestones: z
+        .array(
+          z.object({
+            title: z.string().trim().min(2).max(120),
+            weight: z.number().min(1).max(100),
+          })
+        )
+        .max(20)
+        .refine(
+          (arr) => arr.length === 0 || Math.round(arr.reduce((sum, m) => sum + m.weight, 0)) === 100,
+          { message: 'Milestone weight percentages must add up to 100%' }
+        ),
+    })
+    .nullable()
+    .optional(),
+});
+
+export const createOrgClientSchema = z.object({
+  company: z.string().trim().min(2, 'Client company name is required').max(160),
+  name: z.string().trim().min(2, 'Contact person name is required').max(120),
+  email: z.string().trim().email('Valid contact email is required').max(200),
+  phone: z.string().trim().max(25).optional().default(''),
+  notes: z.string().trim().max(2000).optional().default(''),
+});
+
+export const createOrgProjectSchema = z.object({
+  name: z.string().trim().min(2, 'Project name is required').max(120),
+  taskPrefix: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9]{2,8}$/, 'Ticket prefix must be 2–8 uppercase letters/digits'),
+  description: z.string().trim().max(2000).optional().default(''),
+  modules: z.array(z.string().trim().min(1).max(60)).max(20).optional().default([]),
+  clientId: z.string().trim().max(128).nullable().optional(),
+  githubRepoUrl: optionalSafeUrl,
+  liveUrl: optionalSafeUrl,
+  startDate: z.string().trim().optional().default(''),
+  targetDate: z.string().trim().optional().default(''),
+});
+
+export const acceptPendingInviteByIdSchema = z.object({
+  orgId: z.string().trim().min(1).max(128),
+  inviteId: z.string().trim().min(1).max(128),
+});
+
+export const createOrgInvitationSchema = z.object({
+  email: z.string().trim().email('Valid email address is required').max(200),
+  role: invitableOrganisationRoleSchema.default('member'),
+  expiresInDays: z.number().int().min(1).max(30).optional().default(7),
+});
+
+export const acceptOrgInvitationSchema = z.object({
+  token: z.string().trim().min(16, 'Invalid invitation token').max(200),
+});
+
+export const updateOrgMemberRoleSchema = z.object({
+  uid: z.string().trim().min(1).max(128),
+  role: invitableOrganisationRoleSchema,
+});
+
+export const submitJoinRequestSchema = z.object({
+  message: z.string().trim().max(500).optional().default(''),
+});
+
+export const reviewJoinRequestSchema = z.object({
+  requestId: z.string().trim().min(1).max(128),
+  action: z.enum(['approve', 'reject']),
+  role: invitableOrganisationRoleSchema.optional().default('member'),
+});

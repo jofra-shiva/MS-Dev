@@ -192,6 +192,52 @@ export async function POST(
       });
     }
 
+    // Notify project admins about client portal payment/billing action
+    try {
+      const { getProjectMemberUids, sendInAppNotificationsBatch } = await import('@/lib/server/notifications');
+      const { uids: adminUids, orgId, projectName } = await getProjectMemberUids(projectId, ['admin']);
+      const clientSnap = await clientRef.get();
+      const clientLabel = String(clientSnap.data()?.company || clientSnap.data()?.name || 'Client');
+      const actionLabels: Record<string, { title: string; msg: string }> = {
+        confirm_summary: {
+          title: `Client confirmed billing summary`,
+          msg: `${clientLabel} confirmed the billing summary for ${projectName}.`,
+        },
+        report_issue: {
+          title: `Client reported a billing query`,
+          msg: `${clientLabel} flagged an issue on ${projectName}: "${data.action === 'report_issue' ? data.note : ''}"`,
+        },
+        promise_due: {
+          title: `Client scheduled a due payment`,
+          msg: `${clientLabel} promised a payment update on ${projectName}.`,
+        },
+        submit_payment: {
+          title: `Client submitted payment reference`,
+          msg: `${clientLabel} submitted a payment on ${projectName} awaiting Admin verification.`,
+        },
+      };
+      const meta = actionLabels[data.action] || {
+        title: `Client portal update`,
+        msg: `${clientLabel} updated billing information for ${projectName}.`,
+      };
+      await sendInAppNotificationsBatch(adminUids, {
+        orgId,
+        actorUserId: `token:${tokenId}`,
+        actorName: clientLabel,
+        type: 'client_update',
+        category: 'client_portal',
+        title: meta.title,
+        message: meta.msg,
+        relatedEntityType: 'client',
+        relatedEntityId: clientId,
+        projectId,
+        actionUrl: `/clients/${encodeURIComponent(clientId)}`,
+        allowSelf: true,
+      });
+    } catch {
+      // Non-blocking
+    }
+
     const updatedPayload = await buildClientPortalPayload(projectId, expiresAt);
     return NextResponse.json(updatedPayload, {
       headers: { 'Cache-Control': 'no-store, private, max-age=0' },

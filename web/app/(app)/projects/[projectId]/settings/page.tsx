@@ -12,7 +12,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 export default function SettingsPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, accountMeta } = useAuth();
   const [project, setProject] = useState<Project | null>(null);
   const [name, setName] = useState('');
   const [desc, setDesc] = useState('');
@@ -37,7 +37,7 @@ export default function SettingsPage() {
   }, [projectId]);
 
   const myRole = project?.members?.[user?.uid || '']?.role;
-  const isAdmin = myRole === 'admin' || user?.email === 'shivaprakash3115@gmail.com';
+  const isAdmin = myRole === 'admin' || Boolean(accountMeta?.isSuperAdmin);
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();

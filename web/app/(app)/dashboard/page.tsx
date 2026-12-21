@@ -16,8 +16,15 @@ import LinkGithubModal from '@/components/ui/LinkGithubModal';
 const COLORS = ['#06b6d4', '#8b5cf6', '#10b981', '#f59e0b', '#ec4899', '#3b82f6'];
 
 export default function DashboardPage() {
-  const { user } = useAuth();
+  const { user, accountMeta } = useAuth();
   const router = useRouter();
+
+  // Platform Super Admin uses the dedicated admin overview instead of the developer task dashboard.
+  useEffect(() => {
+    if (accountMeta?.isSuperAdmin) {
+      router.replace('/super-admin');
+    }
+  }, [accountMeta?.isSuperAdmin, router]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectTaskMap, setProjectTaskMap] = useState<Record<string, Task[]>>({});
   const [loading, setLoading] = useState(true);
@@ -159,8 +166,8 @@ export default function DashboardPage() {
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           <div style={{ width: 46, height: 46, borderRadius: '50%', background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 18, fontWeight: 700, overflow: 'hidden', flexShrink: 0 }}>
-            {user?.photoURL ? (
-              <img src={user.photoURL} alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} referrerPolicy="no-referrer" />
+            {user?.photoURL || accountMeta?.photoURL ? (
+              <img src={user?.photoURL || accountMeta?.photoURL || ''} alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} referrerPolicy="no-referrer" />
             ) : (
               user?.displayName ? user.displayName.charAt(0).toUpperCase() : 'U'
             )}

@@ -9,6 +9,16 @@ import { Project } from '@/types';
 import { subscribeToUserChats } from '@/lib/firebase/chat';
 import { Chat } from '@/types';
 import { motion } from 'framer-motion';
+import {
+  LayoutDashboard,
+  Building2,
+  Users,
+  Briefcase,
+  KeyRound,
+  History,
+  SlidersHorizontal,
+  Mail,
+} from 'lucide-react';
 
 const getAuraGradient = (name: string) => {
   const hash = Array.from(name || '').reduce((acc, char) => acc + char.charCodeAt(0), 0) % 6;
@@ -23,7 +33,15 @@ const getAuraGradient = (name: string) => {
   return gradients[hash];
 };
 
-const NAV: Array<{ href: string; label: string; icon: React.ReactNode; badgeType?: 'notifications' | 'messages' }> = [
+const NAV: Array<{
+  href: string;
+  label: string;
+  icon: React.ReactNode;
+  badgeType?: 'notifications' | 'messages';
+  adminOnly?: boolean;
+  hideForViewer?: boolean;
+  requiresOrg?: boolean;
+}> = [
   {
     href: '/dashboard',
     label: 'Dashboard',
@@ -45,9 +63,23 @@ const NAV: Array<{ href: string; label: string; icon: React.ReactNode; badgeType
     ),
   },
   {
+    href: '/organisations',
+    label: 'Organisation',
+    hideForViewer: true,
+    requiresOrg: true,
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
+        <path d="M9 22v-4h6v4"></path>
+        <path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"></path>
+      </svg>
+    ),
+  },
+  {
     href: '/messages',
     label: 'Messages',
     badgeType: 'messages',
+    hideForViewer: true,
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
@@ -58,6 +90,7 @@ const NAV: Array<{ href: string; label: string; icon: React.ReactNode; badgeType
   {
     href: '/clients',
     label: 'Clients',
+    adminOnly: true,
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
@@ -73,10 +106,35 @@ interface SidebarProps { open: boolean; onClose: () => void; }
 
 export default function Sidebar({ open, onClose }: SidebarProps) {
   const pathname = usePathname();
-  const { user } = useAuth();
+  const { user, accountMeta } = useAuth();
   const [projects, setProjects] = useState<Project[]>([]);
   const [notifs, setNotifs] = useState<any[]>([]);
   const [chats, setChats] = useState<Chat[]>([]);
+
+  const isSuperAdmin = Boolean(accountMeta?.isSuperAdmin);
+  const hasOrganisation = (accountMeta?.organisations?.length ?? 0) > 0;
+  const isViewerOnly =
+    !isSuperAdmin &&
+    !accountMeta?.isPlatformAdmin &&
+    accountMeta?.activeOrganisationRole === 'viewer';
+
+  const visibleNav = NAV.filter((item) => {
+    if (item.adminOnly && !(accountMeta?.isPlatformAdmin || isSuperAdmin)) return false;
+    if (item.requiresOrg && !hasOrganisation && !isSuperAdmin) return false;
+    if (item.hideForViewer && isViewerOnly) return false;
+    return true;
+  });
+
+  const SUPER_ADMIN_NAV = [
+    { href: '/super-admin', label: 'Overview', Icon: LayoutDashboard },
+    { href: '/super-admin/organisations', label: 'Organisations', Icon: Building2 },
+    { href: '/super-admin/users', label: 'Users', Icon: Users },
+    { href: '/clients', label: 'Clients', Icon: Briefcase },
+    { href: '/super-admin/emails', label: 'Emails', Icon: Mail },
+    { href: '/super-admin/roles', label: 'Roles & Permissions', Icon: KeyRound },
+    { href: '/super-admin/audit-logs', label: 'Audit Logs', Icon: History },
+    { href: '/super-admin/settings', label: 'Platform Settings', Icon: SlidersHorizontal },
+  ];
 
   useEffect(() => {
     if (!user) return;
@@ -121,7 +179,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
           overflow: 'hidden',
         }}>
           <Link
-            href="/dashboard"
+            href={isSuperAdmin ? '/super-admin' : '/dashboard'}
             style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0, minWidth: 0 }}
             onClick={onClose}
           >
@@ -136,131 +194,186 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
 
         {/* Main Nav */}
         <nav style={{ padding: '10px 6px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
-          <div style={{ marginBottom: 4 }}>
-            {NAV.map(item => {
-              const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
-              const badgeCount = item.badgeType === 'messages' ? unreadChatsCount : (item.badgeType === 'notifications' ? unreadNotifsCount : 0);
-              
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={onClose}
-                  style={{ position: 'relative', display: 'flex', alignItems: 'center', padding: '9px 12px', marginBottom: 4, borderRadius: 10, textDecoration: 'none', color: isActive ? 'var(--text-1)' : 'var(--text-3)', transition: 'color 0.2s', zIndex: 1 }}
-                  title={item.label}
-                  className="group"
-                >
-                  {isActive && (
-                    <motion.div
-                      layoutId="sidebar-active-pill"
-                      style={{ position: 'absolute', inset: 0, background: 'var(--bg-elevated)', borderRadius: 10, border: '1px solid var(--border-subtle)', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: -1 }}
-                      transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
-                    />
-                  )}
-                  {isActive && (
-                    <motion.div
-                      layoutId="sidebar-active-indicator"
-                      style={{ position: 'absolute', left: 0, top: '15%', bottom: '15%', width: 3, background: 'var(--accent)', borderRadius: '0 4px 4px 0' }}
-                    />
-                  )}
-                  
-                  {/* Hover effect for non-active */}
-                  {!isActive && (
-                    <div className="absolute inset-0 rounded-[10px] bg-[var(--bg-hover)] opacity-0 group-hover:opacity-100 transition-opacity z-[-1]" />
-                  )}
-
-                  <span style={{ flexShrink: 0, color: isActive ? 'var(--accent)' : 'inherit', transition: 'color 0.2s' }}>{item.icon}</span>
-                  <span className="nav-label" style={{ marginLeft: 12, fontSize: 14, fontWeight: isActive ? 600 : 500, transition: 'all 0.2s' }}>{item.label}</span>
-                  
-                  {badgeCount > 0 && (
-                    <span
-                      className="nav-badge"
-                      style={{
-                        marginLeft: 'auto', background: 'var(--danger)', color: '#fff', fontSize: 10, fontWeight: 700, borderRadius: 99, padding: '1px 6px', minWidth: 18, textAlign: 'center', flexShrink: 0,
-                      }}
-                    >
-                      {badgeCount}
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
-          </div>
-
-          {/* Projects List */}
-          {projects.length > 0 && (
-            <div style={{ marginTop: 16 }}>
-              <div
-                className="section-label"
-                style={{
-                  fontSize: 10,
-                  fontWeight: 700,
-                  color: 'var(--text-3)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.08em',
-                  padding: '0 12px',
-                  marginBottom: 6,
-                }}
-              >
-                Projects
-              </div>
-              {[...projects]
-                .sort((a, b) => {
-                  const aCompleted = a.status === 'completed' || Math.round(a.completionPercentage || 0) === 100;
-                  const bCompleted = b.status === 'completed' || Math.round(b.completionPercentage || 0) === 100;
-                  if (aCompleted && !bCompleted) return 1;
-                  if (!aCompleted && bCompleted) return -1;
-                  const aTasks = a.stats?.totalTasks || 0;
-                  const bTasks = b.stats?.totalTasks || 0;
-                  return bTasks - aTasks;
-                })
-                .slice(0, 6)
-                .map(p => {
-                const isActive = pathname.startsWith(`/projects/${p.id}`);
+          {isSuperAdmin ? (
+            <div style={{ marginBottom: 4 }}>
+              {SUPER_ADMIN_NAV.map(({ href, label, Icon }) => {
+                const isActive =
+                  href === '/super-admin'
+                    ? pathname === '/super-admin'
+                    : pathname.startsWith(href);
                 return (
                   <Link
-                    key={p.id}
-                    href={`/projects/${p.id}`}
+                    key={href}
+                    href={href}
                     onClick={onClose}
+                    style={{ position: 'relative', display: 'flex', alignItems: 'center', padding: '9px 12px', marginBottom: 4, borderRadius: 10, textDecoration: 'none', color: isActive ? 'var(--text-1)' : 'var(--text-3)', transition: 'color 0.2s', zIndex: 1 }}
+                    title={label}
                     className="group"
-                    style={{ position: 'relative', display: 'flex', alignItems: 'center', padding: '7px 12px', marginBottom: 2, borderRadius: 10, textDecoration: 'none', color: isActive ? 'var(--text-1)' : 'var(--text-3)', transition: 'all 0.2s', zIndex: 1 }}
-                    title={p.name}
                   >
                     {isActive && (
                       <motion.div
-                        layoutId="sidebar-active-pill-projects"
+                        layoutId="sidebar-active-pill"
                         style={{ position: 'absolute', inset: 0, background: 'var(--bg-elevated)', borderRadius: 10, border: '1px solid var(--border-subtle)', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: -1 }}
                         transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
+                      />
+                    )}
+                    {isActive && (
+                      <motion.div
+                        layoutId="sidebar-active-indicator"
+                        style={{ position: 'absolute', left: 0, top: '15%', bottom: '15%', width: 3, background: 'var(--accent)', borderRadius: '0 4px 4px 0' }}
                       />
                     )}
                     {!isActive && (
                       <div className="absolute inset-0 rounded-[10px] bg-[var(--bg-hover)] opacity-0 group-hover:opacity-100 transition-opacity z-[-1]" />
                     )}
-
-                    <div style={{
-                      width: 24, height: 24, borderRadius: 6, flexShrink: 0,
-                      background: getAuraGradient(p.name),
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      boxShadow: '0 2px 5px rgba(0,0,0,0.2), inset 0 1px 1px rgba(255,255,255,0.3)',
-                      border: '1px solid rgba(0,0,0,0.1)',
-                      opacity: isActive ? 1 : 0.8,
-                      transition: 'opacity 0.2s',
-                    }} className="group-hover:opacity-100">
-                      <span style={{ color: '#fff', fontSize: 13, fontWeight: 700, textShadow: '0 1px 2px rgba(0,0,0,0.3)' }}>
-                        {p.name.charAt(0).toUpperCase()}
-                      </span>
-                    </div>
-                    <span className="nav-label truncate-1" style={{ marginLeft: 10, fontSize: 13, fontWeight: isActive ? 600 : 500, flex: 1 }}>{p.name}</span>
+                    <span style={{ flexShrink: 0, color: isActive ? 'var(--accent)' : 'inherit', transition: 'color 0.2s', display: 'inline-flex' }}>
+                      <Icon size={18} strokeWidth={1.8} />
+                    </span>
+                    <span className="nav-label" style={{ marginLeft: 12, fontSize: 14, fontWeight: isActive ? 600 : 500, transition: 'all 0.2s' }}>
+                      {label}
+                    </span>
                   </Link>
                 );
               })}
             </div>
+          ) : (
+            <>
+              <div style={{ marginBottom: 4 }}>
+                {visibleNav.map(item => {
+                  const targetOrgId =
+                    accountMeta?.activeOrganisationId ||
+                    accountMeta?.organisations?.[0]?.id ||
+                    null;
+                  const resolvedHref =
+                    item.href === '/organisations' && targetOrgId
+                      ? `/organisations/${encodeURIComponent(targetOrgId)}`
+                      : item.href;
+                  const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
+                  const badgeCount = item.badgeType === 'messages' ? unreadChatsCount : (item.badgeType === 'notifications' ? unreadNotifsCount : 0);
+                  
+                  return (
+                    <Link
+                      key={item.href}
+                      href={resolvedHref}
+                      onClick={onClose}
+                      style={{ position: 'relative', display: 'flex', alignItems: 'center', padding: '9px 12px', marginBottom: 4, borderRadius: 10, textDecoration: 'none', color: isActive ? 'var(--text-1)' : 'var(--text-3)', transition: 'color 0.2s', zIndex: 1 }}
+                      title={item.label}
+                      className="group"
+                    >
+                      {isActive && (
+                        <motion.div
+                          layoutId="sidebar-active-pill"
+                          style={{ position: 'absolute', inset: 0, background: 'var(--bg-elevated)', borderRadius: 10, border: '1px solid var(--border-subtle)', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: -1 }}
+                          transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
+                        />
+                      )}
+                      {isActive && (
+                        <motion.div
+                          layoutId="sidebar-active-indicator"
+                          style={{ position: 'absolute', left: 0, top: '15%', bottom: '15%', width: 3, background: 'var(--accent)', borderRadius: '0 4px 4px 0' }}
+                        />
+                      )}
+                      
+                      {/* Hover effect for non-active */}
+                      {!isActive && (
+                        <div className="absolute inset-0 rounded-[10px] bg-[var(--bg-hover)] opacity-0 group-hover:opacity-100 transition-opacity z-[-1]" />
+                      )}
+
+                      <span style={{ flexShrink: 0, color: isActive ? 'var(--accent)' : 'inherit', transition: 'color 0.2s' }}>{item.icon}</span>
+                      <span className="nav-label" style={{ marginLeft: 12, fontSize: 14, fontWeight: isActive ? 600 : 500, transition: 'all 0.2s' }}>{item.label}</span>
+                      
+                      {badgeCount > 0 && (
+                        <span
+                          className="nav-badge"
+                          style={{
+                            marginLeft: 'auto', background: 'var(--danger)', color: '#fff', fontSize: 10, fontWeight: 700, borderRadius: 99, padding: '1px 6px', minWidth: 18, textAlign: 'center', flexShrink: 0,
+                          }}
+                        >
+                          {badgeCount}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+
+              {/* Projects List (regular workspace users only) */}
+              {projects.length > 0 && (
+                <div style={{ marginTop: 16 }}>
+                  <div
+                    className="section-label"
+                    style={{
+                      fontSize: 10,
+                      fontWeight: 700,
+                      color: 'var(--text-3)',
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.08em',
+                      padding: '0 12px',
+                      marginBottom: 6,
+                    }}
+                  >
+                    Projects
+                  </div>
+                  {[...projects]
+                    .sort((a, b) => {
+                      const aCompleted = a.status === 'completed' || Math.round(a.completionPercentage || 0) === 100;
+                      const bCompleted = b.status === 'completed' || Math.round(b.completionPercentage || 0) === 100;
+                      if (aCompleted && !bCompleted) return 1;
+                      if (!aCompleted && bCompleted) return -1;
+                      const aTasks = a.stats?.totalTasks || 0;
+                      const bTasks = b.stats?.totalTasks || 0;
+                      return bTasks - aTasks;
+                    })
+                    .slice(0, 6)
+                    .map(p => {
+                    const isActive = pathname.startsWith(`/projects/${p.id}`);
+                    return (
+                      <Link
+                        key={p.id}
+                        href={`/projects/${p.id}`}
+                        onClick={onClose}
+                        className="group"
+                        style={{ position: 'relative', display: 'flex', alignItems: 'center', padding: '7px 12px', marginBottom: 2, borderRadius: 10, textDecoration: 'none', color: isActive ? 'var(--text-1)' : 'var(--text-3)', transition: 'all 0.2s', zIndex: 1 }}
+                        title={p.name}
+                      >
+                        {isActive && (
+                          <motion.div
+                            layoutId="sidebar-active-pill-projects"
+                            style={{ position: 'absolute', inset: 0, background: 'var(--bg-elevated)', borderRadius: 10, border: '1px solid var(--border-subtle)', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: -1 }}
+                            transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
+                          />
+                        )}
+                        {!isActive && (
+                          <div className="absolute inset-0 rounded-[10px] bg-[var(--bg-hover)] opacity-0 group-hover:opacity-100 transition-opacity z-[-1]" />
+                        )}
+
+                        <div style={{
+                          width: 24, height: 24, borderRadius: 6, flexShrink: 0,
+                          background: getAuraGradient(p.name),
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          boxShadow: '0 2px 5px rgba(0,0,0,0.2), inset 0 1px 1px rgba(255,255,255,0.3)',
+                          border: '1px solid rgba(0,0,0,0.1)',
+                          opacity: isActive ? 1 : 0.8,
+                          transition: 'opacity 0.2s',
+                        }} className="group-hover:opacity-100">
+                          <span style={{ color: '#fff', fontSize: 13, fontWeight: 700, textShadow: '0 1px 2px rgba(0,0,0,0.3)' }}>
+                            {p.name.charAt(0).toUpperCase()}
+                          </span>
+                        </div>
+                        <span className="nav-label truncate-1" style={{ marginLeft: 10, fontSize: 13, fontWeight: isActive ? 600 : 500, flex: 1 }}>{p.name}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </>
           )}
         </nav>
 
         {/* Sidebar Footer (Settings & Download) */}
         <div style={{ padding: '10px 6px', borderTop: '1px solid var(--border-subtle)', flexShrink: 0, marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {/* Download App Button */}
+          {/* Download App Button (workspace users only) */}
+          {!isSuperAdmin && (
           <a
             href="/msdev.apk"
             download
@@ -277,6 +390,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
             </span>
             <span className="nav-label" style={{ marginLeft: 12, fontSize: 14, fontWeight: 500, transition: 'all 0.2s' }}>Download App</span>
           </a>
+          )}
           <Link
             href="/settings"
             onClick={onClose}

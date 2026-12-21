@@ -22,7 +22,14 @@ export default function GitHubPage() {
   useEffect(() => {
     const u1 = subscribeToProject(projectId, setProject);
     const q = query(collection(db, `projects/${projectId}/github_events`), orderBy('processedAt', 'desc'), limit(30));
-    const u2 = onSnapshot(q, snap => setEvents(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
+    const u2 = onSnapshot(
+      q,
+      snap => setEvents(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
+      err => {
+        console.warn(`[Firestore] Unable to subscribe to github_events for ${projectId}:`, err.code, err.message);
+        setEvents([]);
+      }
+    );
     return () => { u1(); u2(); };
   }, [projectId]);
 

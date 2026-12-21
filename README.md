@@ -18,7 +18,7 @@
 | 🔐 **Unified Authentication** | Secure Google Sign-In & Email Auth via Firebase | ✅ |
 | 👥 **Advanced RBAC** | Fine-grained roles (Admin, Member, Viewer, Task Assigner) | ✅ |
 | 📁 **Workspace Management** | Unlimited projects with secure email invitations | ✅ |
-| 🗂️ **Agile Kanban Boards** | Highly interactive, drag-and-drop task workflows | ✅ |
+| 🗂️ **Workboard** | Highly interactive, drag-and-drop task workflows | ✅ |
 | 📋 **Data-Dense Grids** | High-performance AG Grid spreadsheet trackers | ✅ |
 | ⚡ **GitHub Integrations** | Webhooks for automated task status updates via commits | ✅ |
 | 🔄 **Real-time Synchronization** | Powered by highly optimized Firestore listeners | ✅ |

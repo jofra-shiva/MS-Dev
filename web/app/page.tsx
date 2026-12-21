@@ -2,13 +2,13 @@ import type { Metadata } from 'next';
 import LandingPage from '@/components/landing/LandingPage';
 
 export const metadata: Metadata = {
-  title: 'MSDev — Manage Projects Smarter. Build Faster. Deliver Better.',
+  title: 'MSDev — Your Team. Your Projects. One Workspace.',
   description:
-    'MSDev brings project management, team collaboration, AI-powered task creation, GitHub commit verification, automated email notifications, and read-only client progress tracking together in one platform.',
+    'Bring your organisation, people, projects and client delivery together in one intelligent workspace. Manage work, collaborate with your team and deliver with confidence.',
   openGraph: {
-    title: 'MSDev — Manage Projects Smarter. Build Faster. Deliver Better.',
+    title: 'MSDev — Your Team. Your Projects. One Workspace.',
     description:
-      'Unified project management, AI task intelligence, GitHub verification, automated notifications, and admin-controlled client portals.',
+      'Organisation-first project and team management with AI task creation, GitHub commit verification, and secure client portals.',
     type: 'website',
   },
 };
