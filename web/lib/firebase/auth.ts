@@ -1,6 +1,9 @@
 import {
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   linkWithPopup,
+  linkWithRedirect,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   updateProfile,
@@ -59,13 +62,37 @@ export const upsertUserDocument = async (user: User) => {
 };
 
 // ─────────────────────────────────────────────
-// Google Sign-In
+// Google Sign-In (with automatic redirect fallback when popups are blocked)
 // ─────────────────────────────────────────────
-export const signInWithGoogle = async () => {
+export const signInWithGoogle = async (): Promise<User | null> => {
   assertFirebaseConfigured();
-  const result = await signInWithPopup(auth, googleProvider);
-  await upsertUserDocument(result.user);
-  return result.user;
+  try {
+    const result = await signInWithPopup(auth, googleProvider);
+    await upsertUserDocument(result.user);
+    return result.user;
+  } catch (err: unknown) {
+    const code = (err as { code?: string })?.code || '';
+    const msg = err instanceof Error ? err.message : '';
+    if (
+      code === 'auth/popup-blocked' ||
+      code === 'auth/operation-not-supported-in-this-environment' ||
+      msg.includes('auth/popup-blocked')
+    ) {
+      await signInWithRedirect(auth, googleProvider);
+      return null;
+    }
+    throw err;
+  }
+};
+
+export const completeGoogleRedirect = async (): Promise<User | null> => {
+  if (!isFirebaseConfigured || !auth || !db) return null;
+  const result = await getRedirectResult(auth);
+  if (result?.user) {
+    await upsertUserDocument(result.user);
+    return result.user;
+  }
+  return null;
 };
 
 // ─────────────────────────────────────────────
@@ -143,11 +170,23 @@ export const syncGoogleProfilePhoto = async (user: User): Promise<string | null>
   let googlePhoto = user.providerData.find((p) => p.providerId === 'google.com')?.photoURL || null;
 
   if (!googlePhoto) {
-    const linked = await linkWithPopup(user, googleProvider);
-    googlePhoto =
-      linked.user.providerData.find((p) => p.providerId === 'google.com')?.photoURL ||
-      linked.user.photoURL ||
-      null;
+    try {
+      const linked = await linkWithPopup(user, googleProvider);
+      googlePhoto =
+        linked.user.providerData.find((p) => p.providerId === 'google.com')?.photoURL ||
+        linked.user.photoURL ||
+        null;
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || '';
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/operation-not-supported-in-this-environment'
+      ) {
+        await linkWithRedirect(user, googleProvider);
+        return null;
+      }
+      throw err;
+    }
   }
 
   if (googlePhoto) {

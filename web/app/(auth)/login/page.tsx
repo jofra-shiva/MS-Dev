@@ -1,11 +1,12 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Building2, User as UserIcon, Mail, Lock } from 'lucide-react';
 import {
+  completeGoogleRedirect,
   registerWithEmail,
   sendPasswordReset,
   sendVerificationFallback,
@@ -36,6 +37,12 @@ function friendlyAuthError(err: unknown): string {
   }
   if (raw.includes('auth/too-many-requests')) {
     return 'Too many attempts. Please wait a moment and try again.';
+  }
+  if (raw.includes('auth/popup-blocked')) {
+    return 'Popup blocked by browser. Redirecting to Google Sign-In...';
+  }
+  if (raw.includes('auth/unauthorized-domain')) {
+    return 'This domain is not authorized in Firebase Auth. Please add it in Firebase Console → Authorized domains.';
   }
   return raw || 'Authentication failed. Please try again.';
 }
@@ -129,10 +136,35 @@ function LoginCard() {
     router.replace(nextPath);
   };
 
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const redirectedUser = await completeGoogleRedirect();
+        if (redirectedUser && active) {
+          setLoading(true);
+          await routeAfterAuth(redirectedUser);
+        }
+      } catch (e: unknown) {
+        if (active) toast.error(friendlyAuthError(e));
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleGoogle = async () => {
     setLoading(true);
     try {
       const signedInUser = await signInWithGoogle();
+      if (!signedInUser) {
+        toast('Popup blocked — redirecting to Google Sign-In...');
+        return;
+      }
       await routeAfterAuth(signedInUser);
     } catch (e: unknown) {
       toast.error(friendlyAuthError(e));
