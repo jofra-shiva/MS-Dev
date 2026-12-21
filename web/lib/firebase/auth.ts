@@ -61,8 +61,16 @@ export const upsertUserDocument = async (user: User) => {
   }
 };
 
+function isSameOriginAuthDomain(): boolean {
+  if (typeof window === 'undefined') return false;
+  const authDomain = (process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || '').toLowerCase();
+  return Boolean(authDomain && authDomain === window.location.host.toLowerCase());
+}
+
 // ─────────────────────────────────────────────
-// Google Sign-In (with automatic redirect fallback when popups are blocked)
+// Google Sign-In
+// Uses same-origin redirect fallback only when authDomain matches this host
+// (avoiding Chrome/Safari cross-origin third-party storage login loops).
 // ─────────────────────────────────────────────
 export const signInWithGoogle = async (): Promise<User | null> => {
   assertFirebaseConfigured();
@@ -73,11 +81,12 @@ export const signInWithGoogle = async (): Promise<User | null> => {
   } catch (err: unknown) {
     const code = (err as { code?: string })?.code || '';
     const msg = err instanceof Error ? err.message : '';
-    if (
+    const isPopupBlocked =
       code === 'auth/popup-blocked' ||
       code === 'auth/operation-not-supported-in-this-environment' ||
-      msg.includes('auth/popup-blocked')
-    ) {
+      msg.includes('auth/popup-blocked');
+
+    if (isPopupBlocked && isSameOriginAuthDomain()) {
       await signInWithRedirect(auth, googleProvider);
       return null;
     }
@@ -179,8 +188,9 @@ export const syncGoogleProfilePhoto = async (user: User): Promise<string | null>
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code || '';
       if (
-        code === 'auth/popup-blocked' ||
-        code === 'auth/operation-not-supported-in-this-environment'
+        (code === 'auth/popup-blocked' ||
+          code === 'auth/operation-not-supported-in-this-environment') &&
+        isSameOriginAuthDomain()
       ) {
         await linkWithRedirect(user, googleProvider);
         return null;

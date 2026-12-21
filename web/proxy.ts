@@ -7,6 +7,7 @@ const DEV_REDIRECT_HOSTS = new Set(['10.251.251.120']);
 function isPublicSeoOrMarketingPath(pathname: string): boolean {
   return (
     pathname === '/' ||
+    pathname.startsWith('/__/auth') ||
     pathname === '/features' ||
     pathname.startsWith('/features/') ||
     pathname === '/download' ||
@@ -76,6 +77,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!api|_next/static|_next/image|favicon.ico|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|opengraph-image|twitter-image|google[a-z0-9]+\\.html|icons|images|logo\\.png|avatar_.*\\.png|msdev\\.apk|.*\\.vsix|.*\\.svg).*)',
+    '/((?!api|__|_next/static|_next/image|favicon.ico|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|opengraph-image|twitter-image|google[a-z0-9]+\\.html|icons|images|logo\\.png|avatar_.*\\.png|msdev\\.apk|.*\\.vsix|.*\\.svg).*)',
   ],
 };

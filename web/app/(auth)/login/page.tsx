@@ -39,7 +39,7 @@ function friendlyAuthError(err: unknown): string {
     return 'Too many attempts. Please wait a moment and try again.';
   }
   if (raw.includes('auth/popup-blocked')) {
-    return 'Popup blocked by browser. Redirecting to Google Sign-In...';
+    return 'Popup was blocked by your browser. Please allow pop-ups for this site and click Continue with Google again — or sign in with Email & Password.';
   }
   if (raw.includes('auth/unauthorized-domain')) {
     return 'This domain is not authorized in Firebase Auth. Please add it in Firebase Console → Authorized domains.';

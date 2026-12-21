@@ -12,11 +12,21 @@ const nextConfig: NextConfig = {
   },
   // Required for AG Grid
   transpilePackages: ['ag-grid-react', 'ag-grid-community'],
+  async rewrites() {
+    const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'msdev-msdev';
+    return [
+      {
+        source: '/__/auth/:path*',
+        destination: `https://${projectId}.firebaseapp.com/__/auth/:path*`,
+      },
+    ];
+  },
   async headers() {
     const baseHeaders = [
       { key: 'X-Content-Type-Options', value: 'nosniff' },
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
       { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+      { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
     ];
 
     if (process.env.NODE_ENV === 'development') {
